@@ -239,9 +239,9 @@
                                 <box class="row between">
                                     <box class="tight grow-col">
                                         <label class="title-3">Desktop Wallpaper</label>
-                                        <label id="wp-source-note" class="caption">Scanning /wallpapers and bundled rayquaza.grd backgrounds</label>
+                                        <label id="wp-source-note" class="caption">Scanning /System/Wallpapers, /Home/Pictures, and bundled backgrounds</label>
                                     </box>
-                                    <button id="btn-wp-refresh" class="flat" icon="view-refresh-symbolic" tooltip="Rescan /wallpapers" on-click="on_wp_refresh"/>
+                                    <button id="btn-wp-refresh" class="flat" icon="view-refresh-symbolic" tooltip="Rescan /System/Wallpapers &amp; /Home/Pictures" on-click="on_wp_refresh"/>
                                 </box>
                                 <grid id="wp-grid" columns="3" gap="10"/>
                                 <box class="row between row-div">
@@ -837,41 +837,41 @@
                         <box id="appstab-defaults" class="tab-pane">
                             <box class="card">
                                 <label class="title-3">Default Applications</label>
-                                <label class="caption">Canonical Rayquaza .app bundles discovered directly from /apps</label>
+                                <label class="caption">Canonical Rayquaza .app bundles discovered directly from /Applications</label>
                                 <grid columns="2" gap="10">
                                     <box class="default-app-tile">
                                         <icon name="utilities-terminal" size="24"/>
                                         <box class="tight grow-col">
                                             <label class="caption">Terminal</label>
-                                            <label class="monospace">Terminal.app</label>
+                                            <label class="title-4-strong">Terminal</label>
                                         </box>
                                     </box>
                                     <box class="default-app-tile">
                                         <icon name="accessories-text-editor" size="24"/>
                                         <box class="tight grow-col">
                                             <label class="caption">Text Editor</label>
-                                            <label class="monospace">Code.app</label>
+                                            <label class="title-4-strong">Code</label>
                                         </box>
                                     </box>
                                     <box class="default-app-tile">
                                         <icon name="system-file-manager" size="24"/>
                                         <box class="tight grow-col">
                                             <label class="caption">File Manager</label>
-                                            <label class="monospace">Files.app</label>
+                                            <label class="title-4-strong">Files</label>
                                         </box>
                                     </box>
                                     <box class="default-app-tile">
                                         <icon name="multimedia-photo-viewer" size="24"/>
                                         <box class="tight grow-col">
                                             <label class="caption">Image Viewer</label>
-                                            <label class="monospace">ImageViewer.app</label>
+                                            <label class="title-4-strong">Image Viewer</label>
                                         </box>
                                     </box>
                                     <box class="default-app-tile">
                                         <icon name="utilities-system-monitor" size="24"/>
                                         <box class="tight grow-col">
                                             <label class="caption">System Monitor</label>
-                                            <label class="monospace">Monitor.app</label>
+                                            <label class="title-4-strong">System Monitor</label>
                                         </box>
                                     </box>
                                 </grid>
@@ -884,7 +884,8 @@
                                     <box class="row spaced grow-col">
                                         <icon id="insp-icon" name="preferences-system" size="48"/>
                                         <box class="tight grow-col">
-                                            <label id="insp-name" class="title-3">Settings.app</label>
+                                            <label id="insp-name" class="title-3">System Settings</label>
+                                            <label id="insp-path" class="caption monospace">/Applications/Settings.app</label>
                                             <label id="insp-runtime" class="caption">Isolated Kahlua — Own Proc &amp; VmSpace</label>
                                         </box>
                                     </box>
@@ -907,12 +908,12 @@
                             <box class="card">
                                 <box class="row between">
                                     <box class="tight grow-col">
-                                        <label class="title-3">Installed /apps/*.app Bundles</label>
-                                        <label id="apps-source-note" class="caption">Click any bundle below to inspect its Job isolation and handle slots</label>
+                                        <label class="title-3">Installed Applications</label>
+                                        <label id="apps-source-note" class="caption">Click any app below to inspect its Job isolation and handle slots</label>
                                     </box>
                                     <box class="row tight">
                                         <label id="apps-count-badge" class="badge">0 apps</label>
-                                        <button id="btn-apps-refresh" class="flat" icon="view-refresh-symbolic" tooltip="Rescan /apps" on-click="on_refresh_apps"/>
+                                        <button id="btn-apps-refresh" class="flat" icon="view-refresh-symbolic" tooltip="Rescan /Applications" on-click="on_refresh_apps"/>
                                     </box>
                                 </box>
                                 <box id="apps-list" class="apps-list row-div"/>

@@ -127,14 +127,14 @@ local search_index = {
 
 -- Known metadata for built-in system .app bundles (capability transparency inspector)
 local known_apps = {
-    ["Settings.app"]    = { title = "System Settings", icon = "preferences-system",       runtime = "Isolated Kahlua — Own Proc & VmSpace", perms = "system_settings, storage_folder", elevated = true,  desc = "Can persist Rayquaza desktop preferences and inspect /apps & /wallpapers." },
+    ["Settings.app"]    = { title = "System Settings", icon = "preferences-system",       runtime = "Isolated Kahlua — Own Proc & VmSpace", perms = "system_settings, storage_folder", elevated = true,  desc = "Can persist Rayquaza desktop preferences in /Settings and inspect /Applications, /System/Wallpapers & /Home/Pictures." },
     ["Files.app"]       = { title = "Files",           icon = "system-file-manager",      runtime = "Isolated Kahlua — Own Proc & VmSpace", perms = "storage_folder, system_settings", elevated = true,  desc = "Scoped filesystem browsing plus Set as Wallpaper / desktop actions." },
     ["Terminal.app"]    = { title = "Terminal",        icon = "utilities-terminal",       runtime = "Native GEX — Isolated Job",            perms = "console_stream",                  elevated = true,  desc = "Direct ConsoleStream channel to the interactive Groudon shell." },
     ["Code.app"]        = { title = "Code",            icon = "accessories-text-editor",  runtime = "Native GEX — Isolated Job",            perms = "storage_folder",                  elevated = true,  desc = "Scoped storage access for opening and saving source documents." },
     ["Onboarding.app"]  = { title = "Onboarding",      icon = "system-software-install",  runtime = "Isolated Kahlua — Own Proc & VmSpace", perms = "system_settings",                 elevated = true,  desc = "First-run Rayquaza style, accent, scale, and dock configuration." },
     ["Showcase.app"]    = { title = "Showcase",        icon = "applications-development", runtime = "Isolated Kahlua — Own Proc & VmSpace", perms = "Sandboxed — Zero Extra Capabilities", elevated = false, desc = "Holds only the 4 mandatory graphical slots (Slots 3–6); zero extra grants." },
     ["Calculator.app"]  = { title = "Calculator",      icon = "accessories-calculator",   runtime = "Isolated Kahlua — Own Proc & VmSpace", perms = "Sandboxed — Zero Extra Capabilities", elevated = false, desc = "Holds only the 4 mandatory graphical slots (Slots 3–6); zero extra grants." },
-    ["Monitor.app"]     = { title = "System Monitor",  icon = "utilities-system-monitor", runtime = "Isolated Kahlua — Own Proc & VmSpace", perms = "system_settings, storage_folder", elevated = true,  desc = "Reads live GroudonSysPage telemetry, GFS stats, and /apps inventory." },
+    ["Monitor.app"]     = { title = "System Monitor",  icon = "utilities-system-monitor", runtime = "Isolated Kahlua — Own Proc & VmSpace", perms = "system_settings, storage_folder", elevated = true,  desc = "Reads live GroudonSysPage telemetry, GFS stats, and /Applications inventory." },
     ["ImageViewer.app"] = { title = "Image Viewer",    icon = "multimedia-photo-viewer",  runtime = "Isolated Kahlua — Own Proc & VmSpace", perms = "storage_folder",                  elevated = true,  desc = "Scoped read access for opening PNG and GVEC artwork." }
 }
 
@@ -192,6 +192,26 @@ local function base_name(path)
         i = i - 1
     end
     return path
+end
+
+local function is_app_bundle_entry(ent)
+    if ent == nil or ent.name == nil then return false end
+    if ent.is_app then return true end
+    local nm = tostring(ent.name)
+    local n = string.len(nm)
+    return n > 4 and string.lower(string.sub(nm, n - 3, n)) == ".app"
+end
+
+local function app_display_name(bundle_name)
+    local meta = known_apps[bundle_name]
+    if meta ~= nil and meta.title ~= nil then
+        return meta.title
+    end
+    local n = string.len(bundle_name)
+    if n > 4 and string.lower(string.sub(bundle_name, n - 3, n)) == ".app" then
+        return string.sub(bundle_name, 1, n - 4)
+    end
+    return bundle_name
 end
 
 -- Insertion sort for ranked search matches (tier ascending, then lowercase title ascending)
@@ -380,7 +400,7 @@ function on_search_result_click(node_id)
 end
 
 -- ============================================================================
--- Plug 1: Desktop — Wallpaper Gallery (/wallpapers + File Chooser)
+-- Plug 1: Desktop — Wallpaper Gallery (/System/Wallpapers, /Home/Pictures + Chooser)
 -- ============================================================================
 
 local function update_wp_status()
@@ -420,20 +440,25 @@ refresh_wallpapers = function()
     }
 
     local extra = 0
-    local entries = ui_list_dir("/wallpapers")
-    if entries ~= nil then
-        for i = 1, #entries do
-            local ent = entries[i]
-            if ent ~= nil and (not ent.is_dir) and ent.name ~= nil and extra < 16 then
-                local nm = tostring(ent.name)
-                if nm ~= "default_light.png" and nm ~= "default_dark.png" then
-                    extra = extra + 1
-                    table.insert(wp_items, {
-                        id = "file:" .. nm,
-                        label = nm,
-                        preview_cls = "wp-preview-photo",
-                        target = "/wallpapers/" .. nm
-                    })
+    local scan_dirs = { "/System/Wallpapers", "/Home/Pictures" }
+    for d = 1, #scan_dirs do
+        local dir_path = scan_dirs[d]
+        local entries = ui_list_dir(dir_path)
+        if entries ~= nil then
+            for i = 1, #entries do
+                local ent = entries[i]
+                if ent ~= nil and (not ent.is_dir) and ent.name ~= nil and extra < 16 then
+                    local nm = tostring(ent.name)
+                    if string.sub(nm, 1, 1) ~= "." and nm ~= "default_light.png" and nm ~= "default_dark.png" then
+                        extra = extra + 1
+                        local full_path = dir_path .. "/" .. nm
+                        table.insert(wp_items, {
+                            id = "file:" .. full_path,
+                            label = nm,
+                            preview_cls = "wp-preview-photo",
+                            target = full_path
+                        })
+                    end
                 end
             end
         end
@@ -442,9 +467,9 @@ refresh_wallpapers = function()
     table.insert(wp_items, { id = "solid", label = "Solid Color", preview_cls = "wp-preview-solid", target = "default:solid" })
 
     if extra > 0 then
-        ui_set_text("wp-source-note", "Scanned /wallpapers (" .. tostring(extra) .. " photos) + bundled backgrounds")
+        ui_set_text("wp-source-note", "Scanned /System/Wallpapers & /Home/Pictures (" .. tostring(extra) .. " photos) + bundled backgrounds")
     else
-        ui_set_text("wp-source-note", "Bundled rayquaza.grd backgrounds & Solid Color (drop photos in /wallpapers)")
+        ui_set_text("wp-source-note", "Bundled backgrounds & Solid Color (drop photos in /System/Wallpapers or /Home/Pictures)")
     end
     render_wallpaper_grid()
 end
@@ -475,17 +500,17 @@ end
 
 function on_wp_refresh()
     refresh_wallpapers()
-    ui_show_toast("Rescanned /wallpapers")
+    ui_show_toast("Rescanned /System/Wallpapers & /Home/Pictures")
 end
 
 function on_wp_import()
-    ui_show_file_chooser("open", "/wallpapers", "", "on_wp_file_chosen")
+    ui_show_file_chooser("open", "/System/Wallpapers", "", "on_wp_file_chosen")
 end
 
 function on_wp_file_chosen(path)
     if path == nil or path == "" then return end
     local nm = base_name(path)
-    local new_id = "file:" .. nm
+    local new_id = "file:" .. path
     local found = false
     for i = 1, #wp_items do
         if wp_items[i].id == new_id then
@@ -589,12 +614,12 @@ refresh_notif_apps = function()
         return
     end
     local seed = { "Settings.app", "Files.app", "Terminal.app", "Code.app", "Monitor.app" }
-    local entries = ui_list_dir("/apps")
+    local entries = ui_list_dir("/Applications")
     if entries ~= nil and #entries > 0 then
         seed = {}
         for i = 1, #entries do
             local ent = entries[i]
-            if ent ~= nil and ent.is_app and #seed < 5 then
+            if is_app_bundle_entry(ent) and #seed < 5 then
                 table.insert(seed, tostring(ent.name))
             end
         end
@@ -602,10 +627,9 @@ refresh_notif_apps = function()
     for i = 1, #seed do
         local bn = seed[i]
         local meta = known_apps[bn]
-        local title = bn
+        local title = app_display_name(bn)
         local ic = "application-x-executable"
         if meta ~= nil then
-            title = meta.title
             ic = meta.icon
         end
         table.insert(notif_apps, {
@@ -655,7 +679,7 @@ function on_notif_center_toggle(checked)
 end
 
 -- ============================================================================
--- Plug 7: Applications — Live /apps Scanner & Capability Transparency Inspector
+-- Plug 7: Applications — Live /Applications Scanner & Capability Transparency Inspector
 -- ============================================================================
 
 local function update_app_inspector(app_item)
@@ -682,7 +706,8 @@ local function update_app_inspector(app_item)
     end
 
     ui_set_icon("insp-icon", icon_name)
-    ui_set_text("insp-name", app_item.name)
+    ui_set_text("insp-name", app_display_name(app_item.name))
+    ui_set_text("insp-path", "/Applications/" .. app_item.name)
     ui_set_text("insp-runtime", rt_full)
     ui_set_text("insp-extra-badge", perm_lbl)
     ui_set_text("insp-extra-desc", desc_lbl)
@@ -745,7 +770,7 @@ local function render_apps_list()
                 ui_add(left, { tag = "icon", icon = icon_name, size = 24 })
                 local info = ui_add(left, { tag = "box", class = "tight grow-col" })
                 if info ~= nil then
-                    ui_add(info, { tag = "label", class = "title-4-strong", text = item.name })
+                    ui_add(info, { tag = "label", class = "title-4-strong", text = app_display_name(item.name) })
                     ui_add(info, { tag = "label", class = "caption", text = sub })
                 end
             end
@@ -765,11 +790,11 @@ end
 
 refresh_apps_list = function()
     scanned_apps = {}
-    local entries = ui_list_dir("/apps")
+    local entries = ui_list_dir("/Applications")
     if entries ~= nil then
         for i = 1, #entries do
             local ent = entries[i]
-            if ent ~= nil and ent.is_app then
+            if is_app_bundle_entry(ent) then
                 table.insert(scanned_apps, {
                     name = tostring(ent.name),
                     size = ent.size or 0,
@@ -781,7 +806,7 @@ refresh_apps_list = function()
 
     if #scanned_apps > 0 then
         ui_set_text("apps-count-badge", tostring(#scanned_apps) .. " apps")
-        ui_set_text("apps-source-note", "Scanned live from /apps — click any bundle to inspect its Slots 3–6 & app.toml grants")
+        ui_set_text("apps-source-note", "Scanned live from /Applications — click any app to inspect its Slots 3–6 & app.toml grants")
     else
         for i = 1, #default_app_order do
             table.insert(scanned_apps, {
@@ -791,7 +816,7 @@ refresh_apps_list = function()
             })
         end
         ui_set_text("apps-count-badge", tostring(#scanned_apps) .. " apps")
-        ui_set_text("apps-source-note", "System .app catalog — click any bundle to inspect its Job isolation & slots")
+        ui_set_text("apps-source-note", "System application catalog — click any app to inspect its Job isolation & slots")
     end
     render_apps_list()
 end
@@ -1508,19 +1533,19 @@ end
 
 function on_run_onboarding()
     ui_set_prefs(-1, -1, -1, 0, -1, -1)
-    ui_launch_app("/apps/Onboarding.app")
+    ui_launch_app("/Applications/Onboarding.app")
     ui_show_toast("Launching Welcome Onboarding…")
 end
 
 function on_open_monitor()
-    ui_launch_app("/apps/Monitor.app")
+    ui_launch_app("/Applications/Monitor.app")
     ui_show_toast("Launching System Monitor…")
 end
 
 function on_restore_defaults()
     ui_show_dialog({
         title = "Restore Default Settings?",
-        body = "This resets Light style, Blue accent, 100% Retina scale, Night Light, Hot Corners, Dock Intellihide, 24-Hour clock, and Do Not Disturb in /settings/desktop.toml.",
+        body = "This resets Light style, Blue accent, 100% Retina scale, Night Light, Hot Corners, Dock Intellihide, 24-Hour clock, and Do Not Disturb in /Settings/desktop.toml.",
         icon = "dialog-warning",
         cancel_label = "Cancel",
         confirm_label = "Restore Defaults",
