@@ -415,8 +415,8 @@ end
 
 refresh_wallpapers = function()
     wp_items = {
-        { id = "day",   label = "Default Day",   preview_cls = "wp-preview-day" },
-        { id = "night", label = "Default Night", preview_cls = "wp-preview-night" }
+        { id = "day",   label = "Default Day",   preview_cls = "wp-preview-day",   target = "default:day" },
+        { id = "night", label = "Default Night", preview_cls = "wp-preview-night", target = "default:night" }
     }
 
     local extra = 0
@@ -424,24 +424,25 @@ refresh_wallpapers = function()
     if entries ~= nil then
         for i = 1, #entries do
             local ent = entries[i]
-            if ent ~= nil and (not ent.is_dir) and ent.name ~= nil and extra < 3 then
+            if ent ~= nil and (not ent.is_dir) and ent.name ~= nil and extra < 16 then
                 local nm = tostring(ent.name)
                 if nm ~= "default_light.png" and nm ~= "default_dark.png" then
                     extra = extra + 1
                     table.insert(wp_items, {
                         id = "file:" .. nm,
                         label = nm,
-                        preview_cls = "wp-preview-photo"
+                        preview_cls = "wp-preview-photo",
+                        target = "/wallpapers/" .. nm
                     })
                 end
             end
         end
     end
 
-    table.insert(wp_items, { id = "solid", label = "Solid Color", preview_cls = "wp-preview-solid" })
+    table.insert(wp_items, { id = "solid", label = "Solid Color", preview_cls = "wp-preview-solid", target = "default:solid" })
 
     if extra > 0 then
-        ui_set_text("wp-source-note", "Scanned /wallpapers (" .. tostring(extra) .. " custom) + bundled backgrounds")
+        ui_set_text("wp-source-note", "Scanned /wallpapers (" .. tostring(extra) .. " photos) + bundled backgrounds")
     else
         ui_set_text("wp-source-note", "Bundled rayquaza.grd backgrounds & Solid Color (drop photos in /wallpapers)")
     end
@@ -453,6 +454,10 @@ function on_wp_tile_click(node_id)
     local idx = tonumber(string.sub(node_id, 5))
     if idx == nil or wp_items[idx] == nil then return end
     local w = wp_items[idx]
+    local applied = true
+    if w.target ~= nil and ui_set_wallpaper ~= nil then
+        applied = ui_set_wallpaper(w.target)
+    end
     wp_active_id = w.id
     wp_active_label = w.label
     if w.id == "solid" then
@@ -461,7 +466,11 @@ function on_wp_tile_click(node_id)
         wp_fill_label = wp_photo_fill_label
     end
     render_wallpaper_grid()
-    ui_show_toast("Wallpaper selected: " .. w.label)
+    if applied then
+        ui_show_toast("Wallpaper applied: " .. w.label)
+    else
+        ui_show_toast("Could not load wallpaper: " .. w.label)
+    end
 end
 
 function on_wp_refresh()
@@ -480,6 +489,7 @@ function on_wp_file_chosen(path)
     local found = false
     for i = 1, #wp_items do
         if wp_items[i].id == new_id then
+            wp_items[i].target = path
             found = true
             break
         end
@@ -490,13 +500,22 @@ function on_wp_file_chosen(path)
         table.insert(wp_items, insert_pos, {
             id = new_id,
             label = nm,
-            preview_cls = "wp-preview-photo"
+            preview_cls = "wp-preview-photo",
+            target = path
         })
+    end
+    local applied = true
+    if ui_set_wallpaper ~= nil then
+        applied = ui_set_wallpaper(path)
     end
     wp_active_id = new_id
     wp_active_label = nm
     render_wallpaper_grid()
-    ui_show_toast("Imported wallpaper: " .. nm)
+    if applied then
+        ui_show_toast("Wallpaper applied: " .. nm)
+    else
+        ui_show_toast("Could not load wallpaper: " .. nm)
+    end
 end
 
 function on_wp_fill_change(idx)
