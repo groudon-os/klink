@@ -409,6 +409,79 @@ local function apply_scale_ui(idx)
     ui_set_text("disp-monitor-scale", "Scale " .. lbl .. " · Porygon Pure-CSD 12-bit Linear-Light")
 end
 
+local function warmth_label(val)
+    local kelvin = 5600 - math.floor(val * 32)
+    return tostring(val) .. "% (" .. tostring(kelvin) .. " K)"
+end
+
+local function apply_night_light_ui(level)
+    if level == nil or level < 0 then level = 0 end
+    if level > 100 then level = 100 end
+    if level > 0 then
+        night_light_enabled = true
+        night_light_warmth = level
+        ui_set_checked("sw-night-light", true)
+        local slider_val = level
+        if slider_val < 20 then slider_val = 20 end
+        ui_set_value("sl-night-warmth", slider_val)
+        ui_set_text("night-warmth-val", warmth_label(level))
+        ui_set_text("night-light-desc", "Night Light active — warm color temperature applied")
+    else
+        night_light_enabled = false
+        ui_set_checked("sw-night-light", false)
+        ui_set_text("night-light-desc", "Shift display colors warmer in Porygon for late-night comfort")
+    end
+end
+
+local function apply_hot_corners_ui(val)
+    local enabled = (val ~= nil and val ~= 0)
+    hot_corners_enabled = enabled
+    ui_set_checked("sw-hot-corners", enabled)
+    if enabled then
+        ui_set_text("hc-master-desc", "Hot Corners active — Porygon triggers configured corner actions")
+    else
+        ui_set_text("hc-master-desc", "Hot Corners disabled")
+    end
+end
+
+local function apply_dock_intellihide_ui(val)
+    local enabled = (val ~= nil and val ~= 0)
+    if enabled then
+        dock_intellihide = 1
+        ui_set_checked("sw-dock-hide", true)
+        ui_set_text("dock-hide-desc", "Pelipper glides out of the way when overlapped or maximized")
+    else
+        dock_intellihide = 0
+        ui_set_checked("sw-dock-hide", false)
+        ui_set_text("dock-hide-desc", "Pelipper always remains visible along the bottom edge")
+    end
+end
+
+local function apply_clock_24h_ui(val)
+    if val == 0 then
+        clock_24h = 0
+        ui_set_value("clock-format", 0)
+        ui_set_text("clock-format-preview", "12-Hour format (2:30 PM) — synced live with Wingull top bar")
+    else
+        clock_24h = 1
+        ui_set_value("clock-format", 1)
+        ui_set_text("clock-format-preview", "24-Hour format (14:30) — synced live with Wingull top bar")
+    end
+end
+
+local function apply_dnd_ui(val)
+    local enabled = (val ~= nil and val ~= 0)
+    if enabled then
+        dnd_enabled = 1
+        ui_set_checked("sw-dnd", true)
+        ui_set_text("dnd-desc", "Do Not Disturb active — notification banners silenced in Wingull")
+    else
+        dnd_enabled = 0
+        ui_set_checked("sw-dnd", false)
+        ui_set_text("dnd-desc", "Notifications appear as subtle banners and sync with Wingull")
+    end
+end
+
 local function sync_appearance_from_desktop()
     local info = ui_sys_info()
     if info == nil then
@@ -423,6 +496,29 @@ local function sync_appearance_from_desktop()
     if info.scale_q16 ~= nil and info.scale_q16 > 0 then
         apply_scale_ui(scale_q16_to_idx(info.scale_q16))
     end
+    if info.night_light ~= nil then
+        apply_night_light_ui(info.night_light)
+    end
+    if info.hot_corners ~= nil then
+        apply_hot_corners_ui(info.hot_corners)
+    end
+    if info.dock_intellihide ~= nil then
+        apply_dock_intellihide_ui(info.dock_intellihide)
+    end
+    if info.clock_24h ~= nil then
+        apply_clock_24h_ui(info.clock_24h)
+    end
+    if info.dnd_enabled ~= nil then
+        apply_dnd_ui(info.dnd_enabled)
+    end
+end
+
+function on_appearance_changed(theme, accent, scale_q16)
+    sync_appearance_from_desktop()
+end
+
+function on_prefs_changed()
+    sync_appearance_from_desktop()
 end
 
 function on_desktop_tab(idx)
@@ -554,11 +650,6 @@ function on_scale_change(idx)
     local lbl = scale_labels[current_scale_idx + 1] or "100% (1.0x)"
     ui_set_appearance(-1, -1, q16)
     ui_show_toast("Display scale set to " .. lbl)
-end
-
-local function warmth_label(val)
-    local kelvin = 5600 - math.floor(val * 32)
-    return tostring(val) .. "% (" .. tostring(kelvin) .. " K)"
 end
 
 function on_night_light_toggle(checked)
