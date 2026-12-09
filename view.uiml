@@ -1,130 +1,146 @@
-<window title="System Settings" width="800" height="560" min-width="640" min-height="440">
+<window title="System Settings" width="830" height="520" min-width="640" min-height="500">
     <header-bar>
         <back-button id="back-btn" slot="start" class="hidden" label="All Settings" on-click="on_back_home"/>
         <label id="hdr-title" slot="center">System Settings</label>
-        <search-field id="settings-search" slot="end" class="hdr-search" placeholder="Search Settings" on-input="on_search_input"/>
+        <search-field id="settings-search" slot="end" class="hdr-search" placeholder="Search Settings" on-input="on_search_input" on-submit="on_search_submit"/>
     </header-bar>
 
     <overlay>
         <stack id="settings-stack" active="page-home">
             <!-- ============================================================ -->
-            <!-- Home Hub (Switchboard 1:1 Categorized 3-Column Grid)         -->
+            <!-- Home Hub: 4 Canonical Switchboard Categories + Rich Search   -->
             <!-- ============================================================ -->
-            <scroll-view id="page-home">
-                <box class="content-area">
-                    <box id="search-empty" class="card search-empty hidden">
-                        <icon name="edit-find-symbolic" size="32"/>
-                        <label id="search-empty-title" class="title-3 centered">No Matching Settings</label>
-                        <label class="caption centered">Try searching for dark, accent, wallpaper, dock, scale, night light, keyboard, mouse, dnd, network, apps, clock, or ram.</label>
+            <scroll-view id="page-home" class="page-scroll">
+                <box class="home-clamp">
+                    <!-- Ranked Plug -> Section -> Setting Rich Search View -->
+                    <box id="home-search-panel" class="search-panel hidden">
+                        <box id="search-results-list" class="card search-results-list"/>
+                        <box id="search-empty" class="card search-empty hidden">
+                            <icon name="edit-find-symbolic" size="32"/>
+                            <label id="search-empty-title" class="title-3 centered">No Results</label>
+                            <label class="caption centered">Try changing search terms.</label>
+                        </box>
                     </box>
 
-                    <box id="cat-personal" class="cat-section">
-                        <label class="cat-heading">Personal</label>
-                        <grid columns="3" gap="12">
-                            <button id="plug-desktop" class="plug-tile" on-click="on_open_desktop">
-                                <icon name="preferences-desktop" size="48"/>
-                                <box class="plug-text">
-                                    <label class="plug-title">Desktop</label>
-                                    <label class="plug-sub">Style, accents &amp; dock</label>
-                                </box>
-                            </button>
-                            <button id="plug-notifications" class="plug-tile" on-click="on_open_notifications">
-                                <icon name="preferences-system-notifications" size="48"/>
-                                <box class="plug-text">
-                                    <label class="plug-title">Notifications</label>
-                                    <label class="plug-sub">Do Not Disturb &amp; alerts</label>
-                                </box>
-                            </button>
-                            <button id="plug-applications" class="plug-tile" on-click="on_open_applications">
-                                <icon name="preferences-desktop-applications" size="48"/>
-                                <box class="plug-text">
-                                    <label class="plug-title">Applications</label>
-                                    <label class="plug-sub">Defaults &amp; permissions</label>
-                                </box>
-                            </button>
-                        </grid>
-                    </box>
+                    <!-- 4 Canonical Home Categories: Personal, Hardware, Network, System -->
+                    <box id="home-grid" class="home-grid">
+                        <box id="cat-personal" class="cat-section">
+                            <label class="cat-heading">Personal</label>
+                            <grid columns="3" gap="12">
+                                <button id="plug-desktop" class="plug-tile" tooltip="Configure wallpaper, appearance, dock, and hot corners" on-click="on_open_desktop">
+                                    <icon name="preferences-desktop" size="48"/>
+                                    <box class="plug-text">
+                                        <label class="plug-title">Desktop</label>
+                                        <label class="plug-sub">Appearance, wallpaper &amp; dock</label>
+                                    </box>
+                                </button>
+                                <button id="plug-notifications" class="plug-tile" tooltip="Configure notification bubbles, sounds, and Do Not Disturb" on-click="on_open_notifications">
+                                    <icon name="preferences-system-notifications" size="48"/>
+                                    <box class="plug-text">
+                                        <label class="plug-title">Notifications</label>
+                                        <label class="plug-sub">Do Not Disturb &amp; alerts</label>
+                                    </box>
+                                </button>
+                                <button id="plug-applications" class="plug-tile" tooltip="Manage default apps and least-privilege capabilities" on-click="on_open_applications">
+                                    <icon name="preferences-desktop-applications" size="48"/>
+                                    <box class="plug-text">
+                                        <label class="plug-title">Applications</label>
+                                        <label class="plug-sub">Defaults &amp; capabilities</label>
+                                    </box>
+                                </button>
+                            </grid>
+                        </box>
 
-                    <box id="cat-hardware" class="cat-section">
-                        <label class="cat-heading">Hardware</label>
-                        <grid columns="3" gap="12">
-                            <button id="plug-displays" class="plug-tile" on-click="on_open_displays">
-                                <icon name="preferences-desktop-display" size="48"/>
-                                <box class="plug-text">
-                                    <label class="plug-title">Displays</label>
-                                    <label class="plug-sub">Retina scale &amp; Night Light</label>
-                                </box>
-                            </button>
-                            <button id="plug-keyboard" class="plug-tile" on-click="on_open_keyboard">
-                                <icon name="preferences-desktop-keyboard" size="48"/>
-                                <box class="plug-text">
-                                    <label class="plug-title">Keyboard</label>
-                                    <label class="plug-sub">Key repeat &amp; shortcuts</label>
-                                </box>
-                            </button>
-                            <button id="plug-mouse" class="plug-tile" on-click="on_open_mouse">
-                                <icon name="preferences-desktop-peripherals" size="48"/>
-                                <box class="plug-text">
-                                    <label class="plug-title">Mouse &amp; Touchpad</label>
-                                    <label class="plug-sub">Buttons &amp; scrolling</label>
-                                </box>
-                            </button>
-                        </grid>
-                    </box>
+                        <box id="cat-hardware" class="cat-section">
+                            <label class="cat-heading">Hardware</label>
+                            <grid columns="3" gap="12">
+                                <button id="plug-displays" class="plug-tile" tooltip="Configure Retina scale, monitor layout, and Night Light" on-click="on_open_displays">
+                                    <icon name="preferences-desktop-display" size="48"/>
+                                    <box class="plug-text">
+                                        <label class="plug-title">Displays</label>
+                                        <label class="plug-sub">Retina scale &amp; Night Light</label>
+                                    </box>
+                                </button>
+                                <button id="plug-keyboard" class="plug-tile" tooltip="Configure keyboard layout, key repeat, and shortcuts" on-click="on_open_keyboard">
+                                    <icon name="preferences-desktop-keyboard" size="48"/>
+                                    <box class="plug-text">
+                                        <label class="plug-title">Keyboard</label>
+                                        <label class="plug-sub">Layout, repeat &amp; shortcuts</label>
+                                    </box>
+                                </button>
+                                <button id="plug-mouse" class="plug-tile" tooltip="Configure clicking, mouse speed, and touchpad gestures" on-click="on_open_mouse">
+                                    <icon name="preferences-desktop-peripherals" size="48"/>
+                                    <box class="plug-text">
+                                        <label class="plug-title">Mouse &amp; Touchpad</label>
+                                        <label class="plug-sub">Clicking, pointer &amp; gestures</label>
+                                    </box>
+                                </button>
+                            </grid>
+                        </box>
 
-                    <box id="cat-system" class="cat-section">
-                        <label class="cat-heading">Network &amp; System</label>
-                        <grid columns="3" gap="12">
-                            <button id="plug-network" class="plug-tile" on-click="on_open_network">
-                                <icon name="preferences-system-network" size="48"/>
-                                <box class="plug-text">
-                                    <label class="plug-title">Network</label>
-                                    <label class="plug-sub">VirtIO-Net &amp; TCP/IP</label>
-                                </box>
-                            </button>
-                            <button id="plug-datetime" class="plug-tile" on-click="on_open_datetime">
-                                <icon name="preferences-system-time" size="48"/>
-                                <box class="plug-text">
-                                    <label class="plug-title">Date &amp; Time</label>
-                                    <label class="plug-sub">12h / 24h panel clock</label>
-                                </box>
-                            </button>
-                            <button id="plug-system" class="plug-tile" on-click="on_open_system">
-                                <icon name="computer" size="48"/>
-                                <box class="plug-text">
-                                    <label class="plug-title">System</label>
-                                    <label class="plug-sub">About OS &amp; storage</label>
-                                </box>
-                            </button>
-                        </grid>
+                        <box id="cat-network" class="cat-section">
+                            <label class="cat-heading">Network</label>
+                            <grid columns="3" gap="12">
+                                <button id="plug-network" class="plug-tile" tooltip="Manage wired Ethernet, IP configuration, and NetQueue stack" on-click="on_open_network">
+                                    <icon name="preferences-system-network" size="48"/>
+                                    <box class="plug-text">
+                                        <label class="plug-title">Network</label>
+                                        <label class="plug-sub">Wired virtio-net0 &amp; TCP/IP</label>
+                                    </box>
+                                </button>
+                            </grid>
+                        </box>
+
+                        <box id="cat-system" class="cat-section">
+                            <label class="cat-heading">System</label>
+                            <grid columns="3" gap="12">
+                                <button id="plug-datetime" class="plug-tile" tooltip="Configure 12h / 24h panel clock, date display, and time zone" on-click="on_open_datetime">
+                                    <icon name="preferences-system-time" size="48"/>
+                                    <box class="plug-text">
+                                        <label class="plug-title">Date &amp; Time</label>
+                                        <label class="plug-sub">12h / 24h panel clock</label>
+                                    </box>
+                                </button>
+                                <button id="plug-system" class="plug-tile" tooltip="View Groudon OS, hardware specs, storage, and restore defaults" on-click="on_open_system">
+                                    <icon name="computer" size="48"/>
+                                    <box class="plug-text">
+                                        <label class="plug-title">System</label>
+                                        <label class="plug-sub">OS, hardware &amp; defaults</label>
+                                    </box>
+                                </button>
+                            </grid>
+                        </box>
                     </box>
                 </box>
             </scroll-view>
 
             <!-- ============================================================ -->
-            <!-- Plug 1: Desktop (Appearance | Dock & Panel | Multitasking | Wallpaper) -->
+            <!-- Plug 1: Desktop (Appearance | Wallpaper | Dock & Panel | Multitasking) -->
             <!-- ============================================================ -->
-            <scroll-view id="page-desktop">
-                <box class="content-area">
+            <scroll-view id="page-desktop" class="page-scroll">
+                <box class="page-clamp">
                     <box class="tab-bar-wrap">
-                        <mode-buttons id="desktop-tabs" items="Appearance|Dock &amp; Panel|Multitasking|Wallpaper" selected="0" on-change="on_desktop_tab"/>
+                        <mode-buttons id="desktop-tabs" items="Appearance|Wallpaper|Dock &amp; Panel|Multitasking" selected="0" on-change="on_desktop_tab"/>
                     </box>
 
                     <stack id="desktop-stack" active="dtab-appearance">
-                        <!-- Desktop Tab 1: Appearance -->
+                        <!-- Desktop Tab 0: Appearance -->
                         <box id="dtab-appearance" class="tab-pane">
                             <box class="card">
                                 <label class="title-3">Style</label>
-                                <label class="caption">Choose Light or Dark elementary appearance across all Rayquaza surfaces</label>
+                                <label class="caption">Apps may follow these preferences, but can choose their own accents or style.</label>
                                 <box class="row style-cards">
                                     <box id="card-light" class="style-card style-card-active clickable" on-click="on_style_light">
-                                        <box class="thumb thumb-light">
+                                        <box id="thumb-light" class="thumb thumb-light">
                                             <box class="thumb-bar thumb-bar-light"/>
-                                            <box class="thumb-win thumb-win-light">
-                                                <box class="thumb-hdr thumb-hdr-light"/>
-                                                <box class="thumb-body">
-                                                    <box class="thumb-line thumb-line-light"/>
-                                                    <box class="thumb-line-short thumb-accent"/>
+                                            <box class="thumb-stage">
+                                                <box class="thumb-win-back thumb-win-dark"/>
+                                                <box class="thumb-win-front thumb-win-light">
+                                                    <box class="thumb-hdr thumb-hdr-light"/>
+                                                    <box class="thumb-body">
+                                                        <box class="thumb-line thumb-line-light"/>
+                                                        <box class="thumb-line-short thumb-accent"/>
+                                                    </box>
                                                 </box>
                                             </box>
                                             <box class="thumb-dock thumb-dock-light"/>
@@ -133,13 +149,16 @@
                                     </box>
 
                                     <box id="card-dark" class="style-card clickable" on-click="on_style_dark">
-                                        <box class="thumb thumb-dark">
+                                        <box id="thumb-dark" class="thumb thumb-dark">
                                             <box class="thumb-bar thumb-bar-dark"/>
-                                            <box class="thumb-win thumb-win-dark">
-                                                <box class="thumb-hdr thumb-hdr-dark"/>
-                                                <box class="thumb-body">
-                                                    <box class="thumb-line thumb-line-dark"/>
-                                                    <box class="thumb-line-short thumb-accent"/>
+                                            <box class="thumb-stage">
+                                                <box class="thumb-win-back thumb-win-dark"/>
+                                                <box class="thumb-win-front thumb-win-dark">
+                                                    <box class="thumb-hdr thumb-hdr-dark"/>
+                                                    <box class="thumb-body">
+                                                        <box class="thumb-line thumb-line-dark"/>
+                                                        <box class="thumb-line-short thumb-accent"/>
+                                                    </box>
                                                 </box>
                                             </box>
                                             <box class="thumb-dock thumb-dock-dark"/>
@@ -147,11 +166,18 @@
                                         <label class="style-card-title centered">Dark</label>
                                     </box>
                                 </box>
+                                <box class="row between row-div">
+                                    <box class="tight grow-col">
+                                        <label class="title-4-strong">Dim Wallpaper With Dark Style</label>
+                                        <label id="dim-wp-desc" class="caption">Subtly darken wallpaper backdrop while Dark style is active (session preview)</label>
+                                    </box>
+                                    <switch id="sw-dim-wallpaper" checked="false" on-toggle="on_dim_wallpaper_toggle"/>
+                                </box>
                             </box>
 
                             <box class="card">
                                 <box class="row between">
-                                    <box class="tight">
+                                    <box class="tight grow-col">
                                         <label class="title-3">Accent Color</label>
                                         <label class="caption">Calibrated 5-shade Aqua contrast palette across every window</label>
                                     </box>
@@ -184,6 +210,46 @@
                                     </box>
                                 </box>
                             </box>
+
+                            <box class="card">
+                                <box class="row between">
+                                    <label class="title-3">Accessibility &amp; Motion</label>
+                                    <label class="preview-pill">Session Preview</label>
+                                </box>
+                                <box class="row between">
+                                    <box class="tight grow-col">
+                                        <label class="title-4-strong">Reduce Motion</label>
+                                        <label id="reduce-motion-desc" class="caption">Disable animations in the window manager and interface elements</label>
+                                    </box>
+                                    <switch id="sw-reduce-motion" checked="false" on-toggle="on_reduce_motion_toggle"/>
+                                </box>
+                                <box class="row between row-div">
+                                    <box class="tight grow-col">
+                                        <label class="title-4-strong">Always Show Scrollbars</label>
+                                        <label id="scrollbars-desc" class="caption">Scrollbars will take up space even when not in use</label>
+                                    </box>
+                                    <switch id="sw-always-scrollbars" checked="false" on-toggle="on_always_scrollbars_toggle"/>
+                                </box>
+                            </box>
+                        </box>
+
+                        <!-- Desktop Tab 1: Wallpaper -->
+                        <box id="dtab-wallpaper" class="tab-pane">
+                            <box class="card">
+                                <box class="row between">
+                                    <box class="tight grow-col">
+                                        <label class="title-3">Desktop Wallpaper</label>
+                                        <label id="wp-source-note" class="caption">Scanning /wallpapers and bundled rayquaza.grd backgrounds</label>
+                                    </box>
+                                    <button id="btn-wp-refresh" class="flat" icon="view-refresh-symbolic" tooltip="Rescan /wallpapers" on-click="on_wp_refresh"/>
+                                </box>
+                                <grid id="wp-grid" columns="3" gap="10"/>
+                                <box class="row between row-div">
+                                    <button id="btn-wp-import" icon="document-open-symbolic" on-click="on_wp_import">Import Photo…</button>
+                                    <mode-buttons id="wp-fill" items="Zoom|Centered|Spanned" selected="0" on-change="on_wp_fill_change"/>
+                                </box>
+                                <label id="wp-status" class="caption">Default Day · Zoom to fill display</label>
+                            </box>
                         </box>
 
                         <!-- Desktop Tab 2: Dock & Panel -->
@@ -191,16 +257,15 @@
                             <box class="card">
                                 <box class="row between">
                                     <box class="tight grow-col">
-                                        <label class="title-3">Auto-hide Dock on Maximize</label>
-                                        <label id="dock-hide-desc" class="caption">Pelipper glides out of the way when overlapped or maximized</label>
+                                        <label class="title-3">Hide Dock (Intellihide)</label>
+                                        <label id="dock-hide-desc" class="caption">Pelipper hides automatically when overlapped or maximized</label>
                                     </box>
                                     <switch id="sw-dock-hide" checked="true" on-toggle="on_dock_hide_toggle"/>
                                 </box>
-                                <box class="separator"/>
-                                <box class="row between">
-                                    <box class="tight">
-                                        <label class="title-3">Dock Icon Size</label>
-                                        <label class="caption">Adjust Pelipper icon scale in logical points</label>
+                                <box class="row between row-div">
+                                    <box class="tight grow-col">
+                                        <label class="title-4-strong">Dock Icon Size</label>
+                                        <label class="caption">Pelipper icon scale in logical points (session preview)</label>
                                     </box>
                                     <label id="dock-size-val" class="accent-label">48 pt</label>
                                 </box>
@@ -209,16 +274,19 @@
 
                             <box class="card">
                                 <box class="row between">
+                                    <label class="title-3">Panel &amp; Dock Options</label>
+                                    <label class="preview-pill">Session Preview</label>
+                                </box>
+                                <box class="row between">
                                     <box class="tight grow-col">
-                                        <label class="title-3">Show Workspace Switcher</label>
+                                        <label class="title-4-strong">Show Workspace Switcher</label>
                                         <label id="dock-ws-desc" class="caption">Display Multitasking View trigger on the left of Pelipper</label>
                                     </box>
                                     <switch id="sw-dock-ws" checked="true" on-toggle="on_dock_ws_toggle"/>
                                 </box>
-                                <box class="separator"/>
-                                <box class="row between">
+                                <box class="row between row-div">
                                     <box class="tight grow-col">
-                                        <label class="title-3">Wingull Dynamic Transparency</label>
+                                        <label class="title-4-strong">Wingull Dynamic Transparency</label>
                                         <label id="panel-trans-desc" class="caption">Top bar stays translucent over wallpaper and darkens when maximized</label>
                                     </box>
                                     <switch id="sw-panel-trans" checked="true" on-toggle="on_panel_trans_toggle"/>
@@ -226,61 +294,52 @@
                             </box>
                         </box>
 
-                        <!-- Desktop Tab 3: Multitasking & Hot Corners -->
+                        <!-- Desktop Tab 3: Multitasking & 4-Corner Hot Corners -->
                         <box id="dtab-multitasking" class="tab-pane">
                             <box class="card">
                                 <box class="row between">
                                     <box class="tight grow-col">
                                         <label class="title-3">Hot Corners</label>
-                                        <label id="hc-master-desc" class="caption">Move the pointer into a screen corner to trigger quick actions</label>
+                                        <label id="hc-master-desc" class="caption">Move the pointer into a display corner to trigger Porygon actions</label>
                                     </box>
                                     <switch id="sw-hot-corners" checked="false" on-toggle="on_hot_corners_toggle"/>
                                 </box>
                             </box>
 
                             <box class="card">
-                                <label class="title-3">Screen Corner Actions</label>
-                                <label class="caption">Click any corner below to cycle its Porygon trigger action</label>
-                                <grid columns="2" gap="10">
-                                    <button id="hc-tl" class="corner-btn" on-click="on_hc_tl">Top-Left: Applications Menu</button>
-                                    <button id="hc-tr" class="corner-btn" on-click="on_hc_tr">Top-Right: Do Nothing</button>
-                                    <button id="hc-bl" class="corner-btn" on-click="on_hc_bl">Bottom-Left: Multitasking View</button>
-                                    <button id="hc-br" class="corner-btn" on-click="on_hc_br">Bottom-Right: Do Nothing</button>
-                                </grid>
-                            </box>
-                        </box>
-
-                        <!-- Desktop Tab 4: Wallpaper -->
-                        <box id="dtab-wallpaper" class="tab-pane">
-                            <box class="card">
-                                <label class="title-3">Bundled Wallpapers</label>
-                                <label class="caption">Linear-light PNG wallpapers packaged in rayquaza.grd</label>
-                                <box class="row style-cards">
-                                    <box id="wp-day" class="style-card style-card-active clickable" on-click="on_wp_day">
-                                        <box class="wp-preview wp-preview-day">
-                                            <icon name="preferences-desktop-wallpaper" size="32"/>
+                                <label class="title-3">When the Pointer Enters a Display Corner</label>
+                                <label class="caption">Click any corner to cycle its action (packed into Porygon&apos;s 4-corner bitfield)</label>
+                                <box class="hc-monitor">
+                                    <grid columns="2" gap="10">
+                                        <box id="hc-card-tl" class="hc-corner-card">
+                                            <box class="row between">
+                                                <box id="hc-pip-tl" class="hc-pip"/>
+                                                <label class="hc-corner-pos">Top Left</label>
+                                            </box>
+                                            <button id="hc-tl" class="corner-btn" on-click="on_hc_tl">Do Nothing</button>
                                         </box>
-                                        <label class="style-card-title centered">Default Day</label>
-                                        <label class="caption centered">default_light.png</label>
-                                    </box>
-
-                                    <box id="wp-night" class="style-card clickable" on-click="on_wp_night">
-                                        <box class="wp-preview wp-preview-night">
-                                            <icon name="weather-clear-night-symbolic" size="32"/>
+                                        <box id="hc-card-tr" class="hc-corner-card">
+                                            <box class="row between">
+                                                <label class="hc-corner-pos">Top Right</label>
+                                                <box id="hc-pip-tr" class="hc-pip"/>
+                                            </box>
+                                            <button id="hc-tr" class="corner-btn" on-click="on_hc_tr">Do Nothing</button>
                                         </box>
-                                        <label class="style-card-title centered">Default Night</label>
-                                        <label class="caption centered">default_dark.png</label>
-                                    </box>
-                                </box>
-                            </box>
-
-                            <box class="card">
-                                <box class="row between">
-                                    <box class="tight">
-                                        <label class="title-3">Fill Mode</label>
-                                        <label id="wp-status" class="caption">Default Day · Zoom to fill display</label>
-                                    </box>
-                                    <mode-buttons id="wp-fill" items="Zoom|Centered" selected="0" on-change="on_wp_fill_change"/>
+                                        <box id="hc-card-bl" class="hc-corner-card">
+                                            <button id="hc-bl" class="corner-btn" on-click="on_hc_bl">Multitasking View</button>
+                                            <box class="row between">
+                                                <box id="hc-pip-bl" class="hc-pip"/>
+                                                <label class="hc-corner-pos">Bottom Left</label>
+                                            </box>
+                                        </box>
+                                        <box id="hc-card-br" class="hc-corner-card">
+                                            <button id="hc-br" class="corner-btn" on-click="on_hc_br">Do Nothing</button>
+                                            <box class="row between">
+                                                <label class="hc-corner-pos">Bottom Right</label>
+                                                <box id="hc-pip-br" class="hc-pip"/>
+                                            </box>
+                                        </box>
+                                    </grid>
                                 </box>
                             </box>
                         </box>
@@ -289,194 +348,374 @@
             </scroll-view>
 
             <!-- ============================================================ -->
-            <!-- Plug 2: Displays (Monitor Frame, Q16.16 Scale, Night Light)  -->
+            <!-- Plug 2: Displays (Displays | Night Light)                    -->
             <!-- ============================================================ -->
-            <scroll-view id="page-displays">
-                <box class="content-area">
-                    <box class="card monitor-card">
-                        <box class="monitor-bezel">
-                            <box class="monitor-screen">
-                                <icon name="preferences-desktop-display" size="32"/>
-                                <label class="monitor-title centered">Primary Display — VirtIO-GPU / UEFI GOP</label>
-                                <label id="disp-monitor-scale" class="monitor-sub centered">Scale 100% (1.0x) · Porygon Pure-CSD 12-bit Linear-Light</label>
-                            </box>
-                        </box>
-                        <box class="monitor-stand"/>
+            <scroll-view id="page-displays" class="page-scroll">
+                <box class="page-clamp">
+                    <box class="tab-bar-wrap">
+                        <mode-buttons id="displays-tabs" items="Displays|Night Light" selected="0" on-change="on_displays_tab"/>
                     </box>
 
-                    <box class="card">
-                        <box class="row between">
-                            <box class="tight">
-                                <label class="title-3">Retina Scale</label>
-                                <label class="caption">Live Q16.16 pixel-snapped scaling across Porygon and Milotic windows</label>
-                            </box>
-                            <label id="scale-readout" class="accent-label">100% (1.0x)</label>
-                        </box>
-                        <mode-buttons id="scale-mode" items="100%|125%|150%|200%" selected="0" on-change="on_scale_change"/>
-                    </box>
-
-                    <box class="card">
-                        <box class="row between">
-                            <box class="row spaced grow-col">
-                                <icon name="weather-clear-night-symbolic" size="24"/>
-                                <box class="tight">
-                                    <label class="title-3">Night Light</label>
-                                    <label id="night-light-desc" class="caption">Shift display colors warmer in Porygon for late-night comfort</label>
+                    <stack id="displays-stack" active="disptab-displays">
+                        <box id="disptab-displays" class="tab-pane">
+                            <box class="card display-canvas">
+                                <box class="monitor-blue-card">
+                                    <box class="row between">
+                                        <box class="row tight">
+                                            <icon name="starred-symbolic" size="16"/>
+                                            <label class="monitor-badge-text">Primary Display</label>
+                                        </box>
+                                        <label class="monitor-badge-text">Display 1</label>
+                                    </box>
+                                    <box class="monitor-center">
+                                        <label class="monitor-blue-title centered">VirtIO-GPU / UEFI GOP</label>
+                                        <label id="disp-monitor-scale" class="monitor-blue-sub centered">Scale 100% (1.0x) · Porygon Pure-CSD 12-bit Linear-Light</label>
+                                    </box>
                                 </box>
                             </box>
-                            <switch id="sw-night-light" checked="false" on-toggle="on_night_light_toggle"/>
+
+                            <box class="card">
+                                <box class="row between">
+                                    <box class="tight grow-col">
+                                        <label class="title-3">Retina Scale</label>
+                                        <label class="caption">Live Q16.16 pixel-snapped scaling across Porygon and Milotic windows</label>
+                                    </box>
+                                    <label id="scale-readout" class="accent-label">100% (1.0x)</label>
+                                </box>
+                                <mode-buttons id="scale-mode" items="100%|125%|150%|200%" selected="0" on-change="on_scale_change"/>
+                                <box class="row between row-div">
+                                    <box class="row spaced">
+                                        <label class="dim-label">Mirror Display</label>
+                                        <switch id="sw-mirror-display" checked="false" disabled="true" tooltip="Requires 2 or more connected displays"/>
+                                    </box>
+                                    <button id="btn-detect-displays" icon="view-refresh-symbolic" on-click="on_detect_displays">Detect Displays</button>
+                                </box>
+                            </box>
                         </box>
-                        <box class="separator"/>
-                        <box class="row between">
-                            <label class="dim-label">Color Temperature Warmth</label>
-                            <label id="night-warmth-val" class="accent-label">50% (3800 K)</label>
+
+                        <box id="disptab-nightlight" class="tab-pane">
+                            <box class="card">
+                                <box class="row between">
+                                    <box class="row spaced grow-col">
+                                        <icon name="weather-clear-night-symbolic" size="32"/>
+                                        <box class="tight grow-col">
+                                            <label class="title-3">Night Light</label>
+                                            <label id="night-light-desc" class="caption">Making display colors warmer may help prevent eye strain and sleeplessness.</label>
+                                        </box>
+                                    </box>
+                                    <switch id="sw-night-light" checked="false" on-toggle="on_night_light_toggle"/>
+                                </box>
+                                <box class="row between row-div">
+                                    <label class="title-4-strong">Color Temperature</label>
+                                    <label id="night-warmth-val" class="accent-label">50% (4000 K)</label>
+                                </box>
+                                <progress-bar id="night-warmth-bar" class="warmth-bar" fraction="0.38"/>
+                                <slider id="sl-night-warmth" min="20" max="100" value="50" disabled="true" on-change="on_night_warmth_change"/>
+                                <box class="row between">
+                                    <label class="caption">Less Warm (5500 K)</label>
+                                    <label class="caption">More Warm (1500 K)</label>
+                                </box>
+                            </box>
                         </box>
-                        <slider id="sl-night-warmth" min="20" max="100" value="50" on-change="on_night_warmth_change"/>
-                    </box>
+                    </stack>
                 </box>
             </scroll-view>
 
             <!-- ============================================================ -->
-            <!-- Plug 3: Keyboard (Repeat Controls + 2-Column Shortcuts)      -->
+            <!-- Plug 3: Keyboard (Layout | Behavior | Shortcuts)             -->
             <!-- ============================================================ -->
-            <scroll-view id="page-keyboard">
-                <box class="content-area">
-                    <box class="card">
-                        <box class="row between">
-                            <box class="tight grow-col">
-                                <box class="row tight">
-                                    <label class="title-3">Key Repeat</label>
-                                    <label class="preview-pill">Local Preview</label>
-                                </box>
-                                <label id="kb-repeat-desc" class="caption">Repeat characters while a key is held down (session preview)</label>
-                            </box>
-                            <switch id="sw-key-repeat" checked="true" on-toggle="on_key_repeat_toggle"/>
-                        </box>
-                        <box class="separator"/>
-                        <box class="row between">
-                            <label class="dim-label">Repeat Delay</label>
-                            <label id="repeat-delay-val" class="accent-label">400 ms</label>
-                        </box>
-                        <slider id="sl-repeat-delay" min="150" max="800" value="400" on-change="on_repeat_delay_change"/>
-                        <box class="row between">
-                            <label class="dim-label">Repeat Speed</label>
-                            <label id="repeat-speed-val" class="accent-label">30 chars/s</label>
-                        </box>
-                        <slider id="sl-repeat-speed" min="10" max="60" value="30" on-change="on_repeat_speed_change"/>
+            <scroll-view id="page-keyboard" class="page-scroll">
+                <box class="page-clamp">
+                    <box class="tab-bar-wrap">
+                        <mode-buttons id="keyboard-tabs" items="Layout|Behavior|Shortcuts" selected="0" on-change="on_keyboard_tab"/>
                     </box>
 
-                    <box class="card">
-                        <box class="row between">
-                            <box class="tight grow-col">
-                                <label class="title-3">Keyboard Shortcuts</label>
-                                <label class="caption">Global Rayquaza &amp; Porygon window manager bindings</label>
+                    <stack id="keyboard-stack" active="kbtab-layout">
+                        <box id="kbtab-layout" class="tab-pane">
+                            <box class="card">
+                                <box class="row between">
+                                    <box class="row spaced grow-col">
+                                        <icon name="preferences-desktop-keyboard" size="32"/>
+                                        <box class="tight grow-col">
+                                            <label class="title-3">English (US)</label>
+                                            <label class="caption">Active Porygon HID seat keymap</label>
+                                        </box>
+                                    </box>
+                                    <label class="status-pill-ok">Active</label>
+                                </box>
+                                <box class="row between row-div">
+                                    <label class="dim-label">Switch layout</label>
+                                    <label>Disabled</label>
+                                </box>
+                                <box class="row between">
+                                    <label class="dim-label">Compose key</label>
+                                    <label>Disabled</label>
+                                </box>
+                                <box class="row between">
+                                    <label class="dim-label">⌘ key behavior</label>
+                                    <label>Applications Menu</label>
+                                </box>
+                                <box class="row between">
+                                    <label class="dim-label">Caps Lock behavior</label>
+                                    <label>Default</label>
+                                </box>
                             </box>
-                            <label class="preview-pill">Read-Only</label>
+                            <box class="card">
+                                <label class="title-4-strong">Test Keyboard Layout</label>
+                                <text-field id="kb-layout-test" placeholder="Type to test your layout…"/>
+                            </box>
                         </box>
-                        <grid columns="2" gap="8">
-                            <box class="shortcut-row">
-                                <label class="shortcut-desc">Multitasking View</label>
-                                <label class="keycap">Super+S</label>
+
+                        <box id="kbtab-behavior" class="tab-pane">
+                            <box class="card">
+                                <box class="row between">
+                                    <box class="tight grow-col">
+                                        <label class="title-3">Key Repeat</label>
+                                        <label id="kb-repeat-desc" class="caption">Repeat characters while a key is held down (session preview)</label>
+                                    </box>
+                                    <switch id="sw-key-repeat" checked="true" on-toggle="on_key_repeat_toggle"/>
+                                </box>
+                                <box class="row between row-div">
+                                    <label class="dim-label">Repeat Delay</label>
+                                    <label id="repeat-delay-val" class="accent-label">400 ms</label>
+                                </box>
+                                <slider id="sl-repeat-delay" min="150" max="800" value="400" on-change="on_repeat_delay_change"/>
+                                <box class="row between">
+                                    <label class="dim-label">Repeat Speed</label>
+                                    <label id="repeat-speed-val" class="accent-label">30 chars/s</label>
+                                </box>
+                                <slider id="sl-repeat-speed" min="10" max="60" value="30" on-change="on_repeat_speed_change"/>
                             </box>
-                            <box class="shortcut-row">
-                                <label class="shortcut-desc">Switch Workspaces</label>
-                                <label class="keycap">Super+Left / Right</label>
+
+                            <box class="card">
+                                <box class="row between">
+                                    <label class="title-3">Typing Accessibility</label>
+                                    <label class="preview-pill">Session Preview</label>
+                                </box>
+                                <box class="row between">
+                                    <label>Cursor Blinking</label>
+                                    <switch id="sw-cursor-blink" checked="true" on-toggle="on_kb_a11y_toggle"/>
+                                </box>
+                                <box class="row between row-div">
+                                    <label>Sticky Keys (sequence modifiers)</label>
+                                    <switch id="sw-sticky-keys" checked="false" on-toggle="on_kb_a11y_toggle"/>
+                                </box>
+                                <box class="row between row-div">
+                                    <label>Bounce Keys (ignore fast duplicates)</label>
+                                    <switch id="sw-bounce-keys" checked="false" on-toggle="on_kb_a11y_toggle"/>
+                                </box>
+                                <box class="row between row-div">
+                                    <label>Slow Keys (hold briefly to accept)</label>
+                                    <switch id="sw-slow-keys" checked="false" on-toggle="on_kb_a11y_toggle"/>
+                                </box>
                             </box>
-                            <box class="shortcut-row">
-                                <label class="shortcut-desc">Maximize / Restore</label>
-                                <label class="keycap">Super+Up / Down</label>
+
+                            <box class="card">
+                                <text-field id="kb-behavior-test" placeholder="Type to test your settings…"/>
                             </box>
-                            <box class="shortcut-row">
-                                <label class="shortcut-desc">Launch Dock App</label>
-                                <label class="keycap">Super+1..9</label>
+                        </box>
+
+                        <box id="kbtab-shortcuts" class="tab-pane">
+                            <box class="card">
+                                <box class="row between">
+                                    <label class="title-3">Windows &amp; Workspaces</label>
+                                    <label class="preview-pill">Read-Only</label>
+                                </box>
+                                <grid columns="2" gap="8">
+                                    <box class="shortcut-row">
+                                        <label class="shortcut-desc">Switch Windows</label>
+                                        <label class="keycap">Alt+Tab</label>
+                                    </box>
+                                    <box class="shortcut-row">
+                                        <label class="shortcut-desc">Close Window</label>
+                                        <label class="keycap">Alt+F4</label>
+                                    </box>
+                                    <box class="shortcut-row">
+                                        <label class="shortcut-desc">Maximize / Restore</label>
+                                        <label class="keycap">Super+Up / Down</label>
+                                    </box>
+                                    <box class="shortcut-row">
+                                        <label class="shortcut-desc">Multitasking View</label>
+                                        <label class="keycap">Super+S</label>
+                                    </box>
+                                    <box class="shortcut-row">
+                                        <label class="shortcut-desc">Switch Workspaces</label>
+                                        <label class="keycap">Super+Left / Right</label>
+                                    </box>
+                                    <box class="shortcut-row">
+                                        <label class="shortcut-desc">Quit Active App</label>
+                                        <label class="keycap">Ctrl+Q</label>
+                                    </box>
+                                </grid>
                             </box>
-                            <box class="shortcut-row">
-                                <label class="shortcut-desc">Switch Windows</label>
-                                <label class="keycap">Alt+Tab</label>
+
+                            <box class="card">
+                                <label class="title-3">Applications &amp; System</label>
+                                <grid columns="2" gap="8">
+                                    <box class="shortcut-row">
+                                        <label class="shortcut-desc">Applications Menu</label>
+                                        <label class="keycap">Super</label>
+                                    </box>
+                                    <box class="shortcut-row">
+                                        <label class="shortcut-desc">Open Terminal</label>
+                                        <label class="keycap">Ctrl+Alt+T</label>
+                                    </box>
+                                    <box class="shortcut-row">
+                                        <label class="shortcut-desc">Launch Dock App</label>
+                                        <label class="keycap">Super+1..9</label>
+                                    </box>
+                                    <box class="shortcut-row">
+                                        <label class="shortcut-desc">Terminal Copy / Paste</label>
+                                        <label class="keycap">Ctrl+Shift+C / V</label>
+                                    </box>
+                                </grid>
                             </box>
-                            <box class="shortcut-row">
-                                <label class="shortcut-desc">Close Window</label>
-                                <label class="keycap">Alt+F4</label>
-                            </box>
-                            <box class="shortcut-row">
-                                <label class="shortcut-desc">Terminal Copy / Paste</label>
-                                <label class="keycap">Ctrl+Shift+C / V</label>
-                            </box>
-                            <box class="shortcut-row">
-                                <label class="shortcut-desc">Applications Menu</label>
-                                <label class="keycap">Super</label>
-                            </box>
-                        </grid>
-                    </box>
+                        </box>
+                    </stack>
                 </box>
             </scroll-view>
 
             <!-- ============================================================ -->
-            <!-- Plug 4: Mouse & Touchpad                                     -->
+            <!-- Plug 4: Mouse & Touchpad (Clicking | Mouse | Touchpad & Gestures) -->
             <!-- ============================================================ -->
-            <scroll-view id="page-mouse">
-                <box class="content-area">
-                    <box class="card">
-                        <box class="row between">
-                            <box class="tight grow-col">
-                                <box class="row tight">
-                                    <label class="title-3">Primary Button</label>
-                                    <label class="preview-pill">Local Preview</label>
-                                </box>
-                                <label id="mouse-primary-desc" class="caption">Left button selects and activates items (session preview)</label>
-                            </box>
-                            <mode-buttons id="mouse-primary" items="Left|Right" selected="0" on-change="on_mouse_primary_change"/>
-                        </box>
-                        <box class="separator"/>
-                        <box class="row between">
-                            <label class="dim-label">Pointer Speed</label>
-                            <label id="pointer-speed-val" class="accent-label">5 / 10 (Default)</label>
-                        </box>
-                        <slider id="sl-pointer-speed" min="1" max="10" value="5" on-change="on_pointer_speed_change"/>
-                        <box class="row between">
-                            <label class="dim-label">Double-Click Speed</label>
-                            <label id="dblclick-speed-val" class="accent-label">400 ms</label>
-                        </box>
-                        <slider id="sl-dblclick-speed" min="200" max="700" value="400" on-change="on_dblclick_change"/>
+            <scroll-view id="page-mouse" class="page-scroll">
+                <box class="page-clamp">
+                    <box class="tab-bar-wrap">
+                        <mode-buttons id="mouse-tabs" items="Clicking|Mouse|Touchpad &amp; Gestures" selected="0" on-change="on_mouse_tab"/>
                     </box>
 
-                    <box class="card">
-                        <box class="row between">
-                            <box class="tight grow-col">
-                                <box class="row tight">
-                                    <label class="title-3">Natural Scrolling</label>
-                                    <label class="preview-pill">Local Preview</label>
+                    <stack id="mouse-stack" active="mstab-clicking">
+                        <box id="mstab-clicking" class="tab-pane">
+                            <box class="card">
+                                <box class="row between">
+                                    <label class="title-3">Clicking Behavior</label>
+                                    <label class="preview-pill">Session Preview</label>
                                 </box>
-                                <label id="natural-scroll-desc" class="caption">Content moves in the direction of finger or wheel motion (session preview)</label>
+                                <box class="row between">
+                                    <box class="tight grow-col">
+                                        <label class="title-4-strong">Primary Button</label>
+                                        <label id="mouse-primary-desc" class="caption">Left button selects and activates items</label>
+                                    </box>
+                                    <mode-buttons id="mouse-primary" items="Left|Right" selected="0" on-change="on_mouse_primary_change"/>
+                                </box>
+                                <box class="row between row-div">
+                                    <label class="dim-label">Double-Click Speed</label>
+                                    <label id="dblclick-speed-val" class="accent-label">400 ms</label>
+                                </box>
+                                <slider id="sl-dblclick-speed" min="200" max="700" value="400" on-change="on_dblclick_change"/>
+                                <box class="row between row-div">
+                                    <box class="tight grow-col">
+                                        <label class="title-4-strong">Middle Click Paste</label>
+                                        <label class="caption">Middle or three-finger click on an input to paste selected text</label>
+                                    </box>
+                                    <switch id="sw-middle-paste" checked="true" on-toggle="on_middle_paste_toggle"/>
+                                </box>
                             </box>
-                            <switch id="sw-natural-scroll" checked="true" on-toggle="on_natural_scroll_toggle"/>
                         </box>
-                    </box>
+
+                        <box id="mstab-mouse" class="tab-pane">
+                            <box class="card">
+                                <box class="row between">
+                                    <label class="title-3">Mouse Pointer</label>
+                                    <label class="preview-pill">Session Preview</label>
+                                </box>
+                                <box class="row between">
+                                    <label class="dim-label">Pointer Speed</label>
+                                    <label id="pointer-speed-val" class="accent-label">5 / 10 (Default)</label>
+                                </box>
+                                <slider id="sl-pointer-speed" min="1" max="10" value="5" on-change="on_pointer_speed_change"/>
+                                <box class="row between row-div">
+                                    <box class="tight grow-col">
+                                        <label class="title-4-strong">Pointer Acceleration</label>
+                                        <label id="mouse-accel-desc" class="caption">Hardware default curve</label>
+                                    </box>
+                                    <mode-buttons id="mouse-accel" items="Hardware|None|Adaptive" selected="0" on-change="on_mouse_accel_change"/>
+                                </box>
+                                <box class="row between row-div">
+                                    <box class="tight grow-col">
+                                        <label class="title-4-strong">Natural Scrolling</label>
+                                        <label id="natural-scroll-desc" class="caption">Scrolling moves the content, not the view</label>
+                                    </box>
+                                    <switch id="sw-natural-scroll" checked="true" on-toggle="on_natural_scroll_toggle"/>
+                                </box>
+                            </box>
+                        </box>
+
+                        <box id="mstab-touchpad" class="tab-pane">
+                            <box class="card">
+                                <box class="row between">
+                                    <label class="title-3">Tapping &amp; Scrolling</label>
+                                    <label class="preview-pill">Session Preview</label>
+                                </box>
+                                <box class="row between">
+                                    <label class="title-4-strong">Tap to Click</label>
+                                    <switch id="sw-tap-click" checked="true" on-toggle="on_tap_click_toggle"/>
+                                </box>
+                                <box class="row between row-div">
+                                    <box class="tight grow-col">
+                                        <label class="title-4-strong">Double-Tap and Move to Drag</label>
+                                        <label id="tap-drag-desc" class="caption">Double-tap and hold to drag windows or selections</label>
+                                    </box>
+                                    <switch id="sw-tap-drag" checked="true" on-toggle="on_tap_drag_toggle"/>
+                                </box>
+                                <box class="row between row-div">
+                                    <label class="title-4-strong">Scroll Method</label>
+                                    <mode-buttons id="tp-scroll-method" items="Two-finger|Edge" selected="0" on-change="on_tp_scroll_change"/>
+                                </box>
+                                <box class="row between row-div">
+                                    <label class="title-4-strong">Ignore While Typing</label>
+                                    <switch id="sw-tp-typing" checked="true" on-toggle="on_tp_typing_toggle"/>
+                                </box>
+                            </box>
+
+                            <box class="card">
+                                <label class="title-3">Multi-Finger Gestures</label>
+                                <box class="row between">
+                                    <label class="dim-label">3-Finger Horizontal</label>
+                                    <label>Switch Workspaces</label>
+                                </box>
+                                <box class="row between">
+                                    <label class="dim-label">3-Finger Swipe Up</label>
+                                    <label>Multitasking View</label>
+                                </box>
+                                <box class="row between">
+                                    <label class="dim-label">4-Finger Horizontal</label>
+                                    <label>Move Window to Workspace</label>
+                                </box>
+                            </box>
+                        </box>
+                    </stack>
                 </box>
             </scroll-view>
 
             <!-- ============================================================ -->
-            <!-- Plug 5: Notifications (Live Wingull DND Sync + Test Notify)  -->
+            <!-- Plug 5: Notifications (Purple DND Banner + Live Sync + Apps) -->
             <!-- ============================================================ -->
-            <scroll-view id="page-notifications">
-                <box class="content-area">
+            <scroll-view id="page-notifications" class="page-scroll">
+                <box class="page-clamp">
+                    <!-- Signature elementary OS 8 Purple Do Not Disturb InfoBar -->
+                    <box id="dnd-banner" class="dnd-banner hidden">
+                        <icon name="notification-disabled-symbolic" size="24"/>
+                        <box class="tight grow-col">
+                            <label class="dnd-banner-title">Do Not Disturb is active</label>
+                            <label class="dnd-banner-body">Bubbles will be hidden and sounds will be silenced. System notifications remain unaffected.</label>
+                        </box>
+                    </box>
+
                     <box class="card">
                         <box class="row between">
                             <box class="row spaced grow-col">
                                 <icon name="notification-symbolic" size="24"/>
-                                <box class="tight">
+                                <box class="tight grow-col">
                                     <label class="title-3">Do Not Disturb</label>
-                                    <label id="dnd-desc" class="caption">Notifications appear as subtle banners and sync with Wingull</label>
+                                    <label id="dnd-desc" class="caption">Notifications appear as subtle banners and sync live with Wingull</label>
                                 </box>
                             </box>
                             <switch id="sw-dnd" checked="false" on-toggle="on_dnd_toggle"/>
                         </box>
-                    </box>
-
-                    <box class="card">
-                        <box class="row between">
+                        <box class="row between row-div">
                             <box class="tight grow-col">
-                                <label class="title-3">Notification Preview</label>
+                                <label class="title-4-strong">Notification Preview</label>
                                 <label class="caption">Send a live SHELL_NOTIFY banner to Wingull&apos;s Notification Center</label>
                             </box>
                             <button id="btn-test-notify" class="suggested" on-click="on_test_notify">Send Test Notification</button>
@@ -484,21 +723,44 @@
                     </box>
 
                     <box class="card">
-                        <label class="title-3">Application Alerts</label>
                         <box class="row between">
-                            <label>System Settings</label>
-                            <switch id="sw-notif-settings" checked="true" on-toggle="on_app_notif_toggle"/>
+                            <box class="tight grow-col">
+                                <label class="title-3">Application Alerts</label>
+                                <label class="caption">Select an app to configure Bubbles, Sounds, and Notification Center</label>
+                            </box>
+                            <label id="notif-selected-badge" class="badge">System Settings</label>
                         </box>
-                        <box class="separator"/>
-                        <box class="row between">
-                            <label>Files</label>
-                            <switch id="sw-notif-files" checked="true" on-toggle="on_app_notif_toggle"/>
-                        </box>
-                        <box class="separator"/>
-                        <box class="row between">
-                            <label>Terminal</label>
-                            <switch id="sw-notif-terminal" checked="true" on-toggle="on_app_notif_toggle"/>
-                        </box>
+                        <box id="notif-apps-list" class="apps-list"/>
+                        <grid columns="3" gap="10" class="row-div">
+                            <box class="notif-opt-card">
+                                <box class="notif-preview-box">
+                                    <box class="notif-mini-bubble"/>
+                                    <box class="notif-mini-dock"/>
+                                </box>
+                                <box class="row between">
+                                    <label class="title-4-strong">Bubbles</label>
+                                    <switch id="sw-notif-bubbles" checked="true" on-toggle="on_notif_bubbles_toggle"/>
+                                </box>
+                            </box>
+                            <box class="notif-opt-card">
+                                <box class="notif-preview-box notif-preview-center">
+                                    <icon name="audio-volume-high-symbolic" size="24"/>
+                                </box>
+                                <box class="row between">
+                                    <label class="title-4-strong">Sounds</label>
+                                    <switch id="sw-notif-sounds" checked="true" on-toggle="on_notif_sounds_toggle"/>
+                                </box>
+                            </box>
+                            <box class="notif-opt-card">
+                                <box class="notif-preview-box">
+                                    <box class="notif-mini-sheet"/>
+                                </box>
+                                <box class="row between">
+                                    <label class="title-4-strong">Center</label>
+                                    <switch id="sw-notif-center" checked="true" on-toggle="on_notif_center_toggle"/>
+                                </box>
+                            </box>
+                        </grid>
                     </box>
                 </box>
             </scroll-view>
@@ -506,45 +768,55 @@
             <!-- ============================================================ -->
             <!-- Plug 6: Network (Wired virtio-net0 + network.gex Overview)   -->
             <!-- ============================================================ -->
-            <scroll-view id="page-network">
-                <box class="content-area">
-                    <box class="card">
-                        <box class="row between">
-                            <box class="row spaced grow-col">
-                                <icon name="network-wired-symbolic" size="24"/>
-                                <box class="tight grow-col">
-                                    <box class="row tight">
-                                        <label class="title-3">Wired Ethernet (virtio-net0)</label>
-                                        <label class="preview-pill">Read-Only</label>
-                                    </box>
-                                    <label class="caption">Userspace network.gex TCP/IP stack over NetQueue</label>
-                                </box>
+            <scroll-view id="page-network" class="page-scroll">
+                <box class="page-clamp">
+                    <box class="settings-page-hdr">
+                        <icon name="network-wired" size="48"/>
+                        <box class="tight grow-col">
+                            <box class="row tight">
+                                <label class="title-2">Wired Ethernet</label>
+                                <label class="status-pill-ok">Connected</label>
+                                <label class="preview-pill">Read-Only</label>
                             </box>
-                            <label class="status-pill-ok">Connected</label>
+                            <label class="caption">Interface virtio-net0 · Userspace network.gex TCP/IP stack over NetQueue</label>
                         </box>
-                        <box class="separator"/>
+                    </box>
+
+                    <box class="card">
+                        <label class="title-3">Connection Details</label>
                         <box class="row between">
                             <label class="dim-label">IPv4 Address</label>
-                            <label class="monospace">10.0.2.15 / 24</label>
+                            <label class="monospace">10.0.2.15</label>
                         </box>
-                        <box class="row between">
+                        <box class="row between row-div">
+                            <label class="dim-label">Subnet Mask</label>
+                            <label class="monospace">255.255.255.0</label>
+                        </box>
+                        <box class="row between row-div">
                             <label class="dim-label">Default Gateway</label>
                             <label class="monospace">10.0.2.2</label>
                         </box>
-                        <box class="row between">
+                        <box class="row between row-div">
                             <label class="dim-label">DNS Resolver</label>
                             <label class="monospace">10.0.2.3</label>
                         </box>
-                        <box class="separator"/>
+                        <box class="row between row-div">
+                            <label class="dim-label">Traffic Activity</label>
+                            <label class="monospace">↑ Sent (NetQueue TX) · ↓ Received (NetQueue RX)</label>
+                        </box>
+                    </box>
+
+                    <box class="card">
+                        <label class="title-3">Stack &amp; Capability Isolation</label>
                         <box class="row between">
                             <label class="dim-label">Service Runtime</label>
                             <label>network.gex (Hydro + Kyogre over NetQueue)</label>
                         </box>
-                        <box class="row between">
+                        <box class="row between row-div">
                             <label class="dim-label">Transport Security</label>
                             <label>TLS 1.3 (X25519 + ChaCha20-Poly1305)</label>
                         </box>
-                        <box class="row between">
+                        <box class="row between row-div">
                             <label class="dim-label">Capability Scope</label>
                             <label>Zero ambient sockets in graphical apps</label>
                         </box>
@@ -553,62 +825,119 @@
             </scroll-view>
 
             <!-- ============================================================ -->
-            <!-- Plug 7: Applications (Defaults + .app Capability Inspector)  -->
+            <!-- Plug 7: Applications (Defaults | Installed & Capabilities)   -->
             <!-- ============================================================ -->
-            <scroll-view id="page-applications">
-                <box class="content-area">
-                    <box class="card">
-                        <label class="title-3">Default Applications</label>
-                        <box class="row between">
-                            <box class="row spaced">
-                                <icon name="utilities-terminal" size="20"/>
-                                <label class="dim-label">Terminal</label>
+            <scroll-view id="page-applications" class="page-scroll">
+                <box class="page-clamp">
+                    <box class="tab-bar-wrap">
+                        <mode-buttons id="apps-tabs" items="Defaults|Installed Apps &amp; Capabilities" selected="0" on-change="on_apps_tab"/>
+                    </box>
+
+                    <stack id="apps-stack" active="appstab-defaults">
+                        <box id="appstab-defaults" class="tab-pane">
+                            <box class="card">
+                                <label class="title-3">Default Applications</label>
+                                <label class="caption">Canonical Rayquaza .app bundles discovered directly from /apps</label>
+                                <grid columns="2" gap="10">
+                                    <box class="default-app-tile">
+                                        <icon name="utilities-terminal" size="24"/>
+                                        <box class="tight grow-col">
+                                            <label class="caption">Terminal</label>
+                                            <label class="monospace">Terminal.app</label>
+                                        </box>
+                                    </box>
+                                    <box class="default-app-tile">
+                                        <icon name="accessories-text-editor" size="24"/>
+                                        <box class="tight grow-col">
+                                            <label class="caption">Text Editor</label>
+                                            <label class="monospace">Code.app</label>
+                                        </box>
+                                    </box>
+                                    <box class="default-app-tile">
+                                        <icon name="system-file-manager" size="24"/>
+                                        <box class="tight grow-col">
+                                            <label class="caption">File Manager</label>
+                                            <label class="monospace">Files.app</label>
+                                        </box>
+                                    </box>
+                                    <box class="default-app-tile">
+                                        <icon name="multimedia-photo-viewer" size="24"/>
+                                        <box class="tight grow-col">
+                                            <label class="caption">Image Viewer</label>
+                                            <label class="monospace">ImageViewer.app</label>
+                                        </box>
+                                    </box>
+                                    <box class="default-app-tile">
+                                        <icon name="utilities-system-monitor" size="24"/>
+                                        <box class="tight grow-col">
+                                            <label class="caption">System Monitor</label>
+                                            <label class="monospace">Monitor.app</label>
+                                        </box>
+                                    </box>
+                                </grid>
                             </box>
-                            <label class="monospace">Terminal.app</label>
                         </box>
-                        <box class="separator"/>
-                        <box class="row between">
-                            <box class="row spaced">
-                                <icon name="accessories-text-editor" size="20"/>
-                                <label class="dim-label">Text Editor</label>
+
+                        <box id="appstab-installed" class="tab-pane">
+                            <box id="app-inspector" class="card inspector-card">
+                                <box class="row between">
+                                    <box class="row spaced grow-col">
+                                        <icon id="insp-icon" name="preferences-system" size="48"/>
+                                        <box class="tight grow-col">
+                                            <label id="insp-name" class="title-3">Settings.app</label>
+                                            <label id="insp-runtime" class="caption">Isolated Kahlua — Own Proc &amp; VmSpace</label>
+                                        </box>
+                                    </box>
+                                    <label id="insp-status-pill" class="perm-badge-elevated">Elevated Grants</label>
+                                </box>
+                                <label class="title-4-strong row-div">Base Least-Privilege Grants (Always Enforced)</label>
+                                <grid columns="2" gap="6">
+                                    <label class="slot-chip">Slot 3 · Window Surface (H_APP_WINDOW)</label>
+                                    <label class="slot-chip">Slot 4 · System Fonts RO (H_APP_FONTS)</label>
+                                    <label class="slot-chip">Slot 5 · System Icons RO (H_APP_ICONS)</label>
+                                    <label class="slot-chip">Slot 6 · Own App Bundle RO (H_APP_BUNDLE)</label>
+                                </grid>
+                                <box class="row between row-div">
+                                    <label class="title-4-strong">Declared Extra Capabilities (app.toml)</label>
+                                    <label id="insp-extra-badge" class="perm-badge-elevated">system_settings, storage_folder</label>
+                                </box>
+                                <label id="insp-extra-desc" class="caption">Explicitly granted by Rayquaza policy; zero ambient filesystem or socket access.</label>
                             </box>
-                            <label class="monospace">Code.app</label>
+
+                            <box class="card">
+                                <box class="row between">
+                                    <box class="tight grow-col">
+                                        <label class="title-3">Installed /apps/*.app Bundles</label>
+                                        <label id="apps-source-note" class="caption">Click any bundle below to inspect its Job isolation and handle slots</label>
+                                    </box>
+                                    <box class="row tight">
+                                        <label id="apps-count-badge" class="badge">0 apps</label>
+                                        <button id="btn-apps-refresh" class="flat" icon="view-refresh-symbolic" tooltip="Rescan /apps" on-click="on_refresh_apps"/>
+                                    </box>
+                                </box>
+                                <box id="apps-list" class="apps-list row-div"/>
+                            </box>
                         </box>
-                        <box class="separator"/>
-                        <box class="row between">
-                            <box class="row spaced">
-                                <icon name="system-file-manager" size="20"/>
-                                <label class="dim-label">File Manager</label>
-                            </box>
-                            <label class="monospace">Files.app</label>
+                    </stack>
+                </box>
+            </scroll-view>
+
+            <!-- ============================================================ -->
+            <!-- Plug 8: Date & Time (SettingsPage Header + Live Clock Sync)  -->
+            <!-- ============================================================ -->
+            <scroll-view id="page-datetime" class="page-scroll">
+                <box class="page-clamp">
+                    <box class="settings-page-hdr">
+                        <icon name="preferences-system-time" size="48"/>
+                        <box class="tight grow-col">
+                            <label class="title-2">Date &amp; Time</label>
+                            <label id="dt-header-sub" class="caption">24-Hour Clock · UTC · Synced live with Wingull top bar</label>
                         </box>
                     </box>
 
                     <box class="card">
                         <box class="row between">
                             <box class="tight grow-col">
-                                <label class="title-3">Installed .app Bundles &amp; Capabilities</label>
-                                <label id="apps-source-note" class="caption">Every .app runs in its own isolated Job with explicit least-privilege slots</label>
-                            </box>
-                            <box class="row tight">
-                                <label id="apps-count-badge" class="badge">0 apps</label>
-                                <button id="btn-apps-refresh" class="flat" icon="view-refresh-symbolic" tooltip="Rescan /apps" on-click="on_refresh_apps"/>
-                            </box>
-                        </box>
-                        <box class="separator"/>
-                        <box id="apps-list" class="apps-list"/>
-                    </box>
-                </box>
-            </scroll-view>
-
-            <!-- ============================================================ -->
-            <!-- Plug 8: Date & Time (Live 12h/24h Wingull Clock Sync)        -->
-            <!-- ============================================================ -->
-            <scroll-view id="page-datetime">
-                <box class="content-area">
-                    <box class="card">
-                        <box class="row between">
-                            <box class="tight">
                                 <label class="title-3">Time Format</label>
                                 <label id="clock-format-preview" class="caption">24-Hour format (14:30) — synced live with Wingull top bar</label>
                             </box>
@@ -618,83 +947,131 @@
 
                     <box class="card">
                         <box class="row between">
+                            <label class="title-3">Panel Date &amp; Calendar</label>
+                            <label class="preview-pill">Session Preview</label>
+                        </box>
+                        <box class="row between">
                             <box class="tight grow-col">
-                                <label class="title-3">Show Date in Panel</label>
-                                <label id="show-date-desc" class="caption">Display month and day next to the top bar clock</label>
+                                <label class="title-4-strong">Show Date in Panel</label>
+                                <label id="show-date-desc" class="caption">Display month and day next to the Wingull top bar clock</label>
                             </box>
                             <switch id="sw-show-date" checked="true" on-toggle="on_show_date_toggle"/>
                         </box>
-                        <box class="separator"/>
-                        <box class="row between">
+                        <box class="row between row-div">
                             <box class="tight grow-col">
-                                <label class="title-3">Show Day of Week</label>
+                                <label class="title-4-strong">Show Day of Week</label>
                                 <label id="show-weekday-desc" class="caption">Include weekday abbreviation in the Wingull date label</label>
                             </box>
                             <switch id="sw-show-weekday" checked="true" on-toggle="on_show_weekday_toggle"/>
+                        </box>
+                        <box class="row between row-div">
+                            <box class="tight grow-col">
+                                <label class="title-4-strong">Show Week Numbers</label>
+                                <label id="show-weeks-desc" class="caption">Show ISO week numbers in the Wingull Calendar popover</label>
+                            </box>
+                            <switch id="sw-show-weeks" checked="false" on-toggle="on_show_weeks_toggle"/>
+                        </box>
+                    </box>
+
+                    <box class="card">
+                        <label class="title-3">Time Zone &amp; Clock Source</label>
+                        <box class="row between">
+                            <label class="dim-label">Time Zone</label>
+                            <label class="monospace">UTC (UTC+00:00)</label>
+                        </box>
+                        <box class="row between row-div">
+                            <label class="dim-label">Clock Source</label>
+                            <label>Bare-metal RTC / Monotonic Kernel Clock</label>
                         </box>
                     </box>
                 </box>
             </scroll-view>
 
             <!-- ============================================================ -->
-            <!-- Plug 9: System (About Groudon OS, Live SysPage & GFS Stats)  -->
+            <!-- Plug 9: System (Operating System | Hardware)                 -->
             <!-- ============================================================ -->
-            <scroll-view id="page-system">
-                <box class="content-area">
-                    <box class="card">
-                        <box class="row spaced">
-                            <icon name="distributor-logo" size="64"/>
-                            <box class="tight grow-col">
-                                <label class="title-2">Groudon OS</label>
-                                <label id="sys-version" class="caption">Groudon OS 0.1.0 — Rayquaza Desktop</label>
-                                <label class="caption">Bare-metal monolithic kernel · Kyogre Assembly &amp; Hydro</label>
-                            </box>
-                        </box>
+            <scroll-view id="page-system" class="page-scroll">
+                <box class="page-clamp">
+                    <box class="tab-bar-wrap">
+                        <mode-buttons id="system-tabs" items="Operating System|Hardware" selected="0" on-change="on_system_tab"/>
                     </box>
 
-                    <box class="card">
-                        <label class="title-3">Hardware &amp; Storage</label>
-                        <box class="row between">
-                            <label class="dim-label">Architecture</label>
-                            <label id="sys-arch" class="monospace">x86_64</label>
-                        </box>
-                        <box class="separator"/>
-                        <box class="row between">
-                            <label class="dim-label">Processor</label>
-                            <label id="sys-cores">1 CPU core</label>
-                        </box>
-                        <box class="separator"/>
-                        <box class="row between">
-                            <label class="dim-label">Memory</label>
-                            <label id="sys-ram">256 MiB RAM</label>
-                        </box>
-                        <box class="separator"/>
-                        <box class="row between">
-                            <label class="dim-label">Graphics</label>
-                            <label>Porygon Pure-CSD · 12-bit Linear-Light</label>
-                        </box>
-                        <box class="separator"/>
-                        <box class="tight">
-                            <box class="row between">
-                                <label class="dim-label">Storage (GFS CoW)</label>
-                                <label id="sys-storage-text" class="monospace">Groudon HD · 4 KiB blocks</label>
+                    <stack id="system-stack" active="systab-os">
+                        <box id="systab-os" class="tab-pane">
+                            <box class="card">
+                                <box class="row spaced">
+                                    <box class="os-crest">
+                                        <icon name="distributor-logo" size="48"/>
+                                    </box>
+                                    <box class="tight grow-col">
+                                        <label class="title-2">Groudon OS</label>
+                                        <label id="sys-version" class="caption">Groudon OS 0.1.0 — Rayquaza Desktop</label>
+                                        <label id="sys-os-summary" class="caption">Bare-metal monolithic kernel · Kyogre Assembly &amp; Hydro</label>
+                                    </box>
+                                </box>
                             </box>
-                            <progress-bar id="sys-storage-bar" fraction="0.18"/>
-                        </box>
-                        <box class="separator"/>
-                        <box class="row between">
-                            <label class="dim-label">System Summary</label>
-                            <label id="sys-summary" class="caption">Loading hardware info...</label>
-                        </box>
-                    </box>
 
-                    <box class="card">
-                        <label class="title-3">System Actions</label>
-                        <box class="row spaced">
-                            <button id="btn-run-onboarding" class="suggested" on-click="on_run_onboarding">Run Welcome Onboarding…</button>
-                            <button id="btn-open-monitor" on-click="on_open_monitor">Open System Monitor…</button>
+                            <box class="card">
+                                <box class="row spaced">
+                                    <icon name="emblem-enabled" size="24"/>
+                                    <box class="tight grow-col">
+                                        <label class="title-3">Your system is up to date</label>
+                                        <label class="caption">0 RWX kernel pages · stack_max &lt;= 12 KiB · Dual-arch parity</label>
+                                    </box>
+                                </box>
+                            </box>
+
+                            <box class="card">
+                                <label class="title-3">System Actions</label>
+                                <box class="row spaced">
+                                    <button id="btn-run-onboarding" class="suggested" on-click="on_run_onboarding">Run Welcome Onboarding…</button>
+                                    <button id="btn-open-monitor" on-click="on_open_monitor">Open System Monitor…</button>
+                                </box>
+                                <box class="row between row-div">
+                                    <box class="tight grow-col">
+                                        <label class="title-4-strong">Restore Default Settings</label>
+                                        <label class="caption">Reset Light style, Blue accent, 100% scale, Night Light, Hot Corners, Dock, Clock, and DND</label>
+                                    </box>
+                                    <button id="btn-restore-defaults" class="destructive" on-click="on_restore_defaults">Restore Defaults…</button>
+                                </box>
+                            </box>
                         </box>
-                    </box>
+
+                        <box id="systab-hw" class="tab-pane">
+                            <box class="card">
+                                <box class="row spaced">
+                                    <icon name="computer" size="64"/>
+                                    <box class="tight grow-col">
+                                        <label class="title-2">Groudon Workstation</label>
+                                        <label id="sys-summary" class="caption">Loading hardware info…</label>
+                                    </box>
+                                </box>
+                                <box class="row between row-div">
+                                    <label class="dim-label">Architecture</label>
+                                    <label id="sys-arch" class="monospace">x86_64</label>
+                                </box>
+                                <box class="row between row-div">
+                                    <label class="dim-label">Processor</label>
+                                    <label id="sys-cores">1 CPU core</label>
+                                </box>
+                                <box class="row between row-div">
+                                    <label class="dim-label">Memory</label>
+                                    <label id="sys-ram">256 MiB RAM</label>
+                                </box>
+                                <box class="row between row-div">
+                                    <label class="dim-label">Graphics</label>
+                                    <label>Porygon Pure-CSD · 12-bit Linear-Light</label>
+                                </box>
+                                <box class="tight row-div">
+                                    <box class="row between">
+                                        <label class="dim-label">Storage (GFS CoW)</label>
+                                        <label id="sys-storage-text" class="monospace">Groudon HD · 16.0 MiB GFS CoW</label>
+                                    </box>
+                                    <progress-bar id="sys-storage-bar" class="storage-bar" fraction="0.18"/>
+                                </box>
+                            </box>
+                        </box>
+                    </stack>
                 </box>
             </scroll-view>
         </stack>

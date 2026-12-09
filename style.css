@@ -1,4 +1,5 @@
 /* Settings.app (Klink) local style overlay
+ * Genuine 1:1 elementary OS 8 Switchboard visual parity.
  * Strictly conforms to docs/spec/15-milotic-uiml-and-css.md (finite v1 scope).
  */
 
@@ -12,6 +13,19 @@
 
 .grow-col {
     grow: 1;
+    shrink: 1;
+}
+
+.title-4-strong {
+    font-size: 13pt;
+    font-weight: semibold;
+    color: @text-primary;
+}
+
+.row-div {
+    border-top: 1pt @border-subtle;
+    padding: 8pt 0pt 0pt 0pt;
+    margin: 2pt 0pt 0pt 0pt;
 }
 
 .hdr-search {
@@ -19,19 +33,57 @@
     min-width: 150pt;
 }
 
-/* ---- Switchboard Home Hub ---- */
+/* ---- Clamped Scrollable Viewports (Home 800pt / Plug 600pt) ---- */
+
+.page-scroll {
+    align: center;
+}
+
+.home-clamp {
+    display: flex;
+    direction: column;
+    width: 100%;
+    max-width: 800pt;
+    padding: 18pt;
+    gap: 18pt;
+}
+
+.page-clamp {
+    display: flex;
+    direction: column;
+    width: 100%;
+    max-width: 600pt;
+    padding: 18pt;
+    gap: 12pt;
+}
+
+.settings-page-hdr {
+    display: flex;
+    direction: row;
+    align: center;
+    gap: 12pt;
+    padding: 4pt 2pt;
+}
+
+/* ---- Switchboard Home Hub (4 Categories + Ranked Rich Search) ---- */
+
+.home-grid {
+    display: flex;
+    direction: column;
+    gap: 20pt;
+}
 
 .cat-section {
     display: flex;
     direction: column;
-    gap: 8pt;
+    gap: 6pt;
 }
 
 .cat-heading {
     font-size: 12pt;
     font-weight: bold;
     color: @text-secondary;
-    margin: 4pt 0pt 0pt 2pt;
+    margin: 2pt 0pt 0pt 4pt;
 }
 
 button.plug-tile {
@@ -83,7 +135,7 @@ button.plug-tile:focus {
 
 .plug-title {
     font-size: 13pt;
-    font-weight: bold;
+    font-weight: semibold;
     color: @text-primary;
     text-overflow: ellipsis;
 }
@@ -95,10 +147,64 @@ button.plug-tile:focus {
     text-overflow: ellipsis;
 }
 
+/* Ranked Search Rich List */
+
+.search-panel {
+    display: flex;
+    direction: column;
+    gap: 12pt;
+}
+
+.search-results-list {
+    padding: 6pt;
+    gap: 2pt;
+}
+
+.search-result-row {
+    display: flex;
+    direction: row;
+    align: center;
+    justify: between;
+    padding: 8pt 12pt;
+    gap: 12pt;
+    border-radius: 5pt;
+    cursor: pointer;
+}
+
+.search-result-row:hover {
+    background: @hover-tint;
+}
+
+.search-result-row:active {
+    background: @active-tint;
+}
+
+.search-result-top {
+    background: @accent-bg;
+    border: 1pt @accent-border;
+}
+
+.search-result-top:hover {
+    background: @accent-bg;
+}
+
+.sr-title {
+    font-size: 13pt;
+    font-weight: semibold;
+    color: @text-primary;
+    text-overflow: ellipsis;
+}
+
+.sr-crumb {
+    font-size: 11pt;
+    color: @text-secondary;
+    text-overflow: ellipsis;
+}
+
 .search-empty {
     align: center;
     justify: center;
-    padding: 24pt 18pt;
+    padding: 28pt 18pt;
     gap: 8pt;
 }
 
@@ -106,13 +212,13 @@ button.plug-tile:focus {
     text-overflow: wrap;
 }
 
-/* ---- Desktop Plug Tabs, Style Cards & Aqua Swatches ---- */
+/* ---- Plug Tabs & Shared Containers ---- */
 
 .tab-bar-wrap {
     display: flex;
     direction: row;
     justify: center;
-    margin: 0pt 0pt 4pt 0pt;
+    margin: 0pt 0pt 2pt 0pt;
 }
 
 .tab-pane {
@@ -121,10 +227,12 @@ button.plug-tile:focus {
     gap: 12pt;
 }
 
+/* ---- Desktop Plug: 2-Window Style Previews, 8 Aqua Swatches, Wallpapers & Hot Corners ---- */
+
 .style-cards {
     gap: 16pt;
     justify: center;
-    margin: 6pt 0pt 2pt 0pt;
+    margin: 6pt 0pt 4pt 0pt;
 }
 
 .style-card {
@@ -133,7 +241,7 @@ button.plug-tile:focus {
     align: center;
     padding: 10pt;
     gap: 6pt;
-    width: 212pt;
+    width: 220pt;
     background: @view-bg;
     border: 1pt @border-subtle;
     border-radius: 8pt;
@@ -163,19 +271,23 @@ button.plug-tile:focus {
     direction: column;
     justify: between;
     align: center;
-    width: 186pt;
-    height: 98pt;
+    width: 196pt;
+    height: 104pt;
     border-radius: 5pt;
     overflow: clip;
     border: 1pt @border-subtle;
 }
 
 .thumb-light {
-    background: linear-gradient(vertical, #7AC0F5, #C7E3FB);
+    background: linear-gradient(vertical, #6EB8F2, #C5E2FA);
 }
 
 .thumb-dark {
-    background: linear-gradient(vertical, #1B2433, #2B3950);
+    background: linear-gradient(vertical, #1B2536, #2E3F5A);
+}
+
+.thumb-dark-dimmed {
+    background: linear-gradient(vertical, #0D121A, #161F2D);
 }
 
 .thumb-bar {
@@ -184,21 +296,38 @@ button.plug-tile:focus {
 }
 
 .thumb-bar-light {
-    background: rgba(255, 255, 255, 0.58);
+    background: rgba(255, 255, 255, 0.62);
 }
 
 .thumb-bar-dark {
-    background: rgba(18, 22, 30, 0.78);
+    background: rgba(16, 20, 28, 0.84);
 }
 
-.thumb-win {
+.thumb-stage {
+    display: flex;
+    direction: row;
+    align: center;
+    justify: center;
+    width: 100%;
+    padding: 0pt 10pt;
+    gap: 6pt;
+}
+
+.thumb-win-back {
+    width: 58pt;
+    height: 50pt;
+    border-radius: 4pt;
+    shadow: 0pt 2pt 4pt rgba(0, 0, 0, 0.22);
+}
+
+.thumb-win-front {
     display: flex;
     direction: column;
-    width: 122pt;
+    width: 104pt;
     height: 58pt;
     border-radius: 4pt;
     overflow: clip;
-    shadow: 0pt 2pt 6pt rgba(0, 0, 0, 0.24);
+    shadow: 0pt 2pt 6pt rgba(0, 0, 0, 0.28);
 }
 
 .thumb-win-light {
@@ -208,12 +337,12 @@ button.plug-tile:focus {
 
 .thumb-win-dark {
     background: #2C2C2C;
-    border: 1pt rgba(255, 255, 255, 0.12);
+    border: 1pt rgba(255, 255, 255, 0.14);
 }
 
 .thumb-hdr {
     width: 100%;
-    height: 13pt;
+    height: 12pt;
 }
 
 .thumb-hdr-light {
@@ -229,18 +358,18 @@ button.plug-tile:focus {
 .thumb-body {
     display: flex;
     direction: column;
-    padding: 7pt;
+    padding: 6pt;
     gap: 5pt;
 }
 
 .thumb-line {
-    width: 82pt;
-    height: 6pt;
+    width: 72pt;
+    height: 5pt;
     border-radius: 3pt;
 }
 
 .thumb-line-light {
-    background: #D8D8D8;
+    background: #D6D6D6;
 }
 
 .thumb-line-dark {
@@ -248,8 +377,8 @@ button.plug-tile:focus {
 }
 
 .thumb-line-short {
-    width: 46pt;
-    height: 6pt;
+    width: 40pt;
+    height: 5pt;
     border-radius: 3pt;
 }
 
@@ -258,21 +387,23 @@ button.plug-tile:focus {
 }
 
 .thumb-dock {
-    width: 72pt;
+    width: 76pt;
     height: 10pt;
     margin: 0pt 0pt 4pt 0pt;
     border-radius: 4pt;
 }
 
 .thumb-dock-light {
-    background: rgba(255, 255, 255, 0.72);
+    background: rgba(255, 255, 255, 0.74);
     border: 1pt rgba(0, 0, 0, 0.12);
 }
 
 .thumb-dock-dark {
-    background: rgba(34, 34, 34, 0.80);
+    background: rgba(34, 34, 34, 0.82);
     border: 1pt rgba(255, 255, 255, 0.14);
 }
+
+/* 8 Circular Aqua Accent Swatches */
 
 .swatch-row {
     gap: 14pt;
@@ -311,111 +442,182 @@ button.plug-tile:focus {
     background: #262626;
 }
 
-.swatch-blue {
-    background: #3689E6;
+.swatch-blue { background: #3689E6; }
+.swatch-purple { background: #A56DE2; }
+.swatch-pink { background: #DE3E80; }
+.swatch-red { background: #C6262E; }
+.swatch-orange { background: #F37329; }
+.swatch-yellow { background: #F9C440; }
+.swatch-green { background: #68B723; }
+.swatch-graphite { background: #485A6C; }
+
+/* Wallpaper Gallery Tiles */
+
+.wp-tile {
+    display: flex;
+    direction: column;
+    align: center;
+    padding: 6pt;
+    gap: 6pt;
+    background: @sidebar-bg;
+    border: 1pt @border-subtle;
+    border-radius: 8pt;
+    cursor: pointer;
 }
 
-.swatch-purple {
-    background: #A56DE2;
+.wp-tile:hover {
+    border: 1pt @border-strong;
 }
 
-.swatch-pink {
-    background: #DE3E80;
-}
-
-.swatch-red {
-    background: #C6262E;
-}
-
-.swatch-orange {
-    background: #F37329;
-}
-
-.swatch-yellow {
-    background: #F9C440;
-}
-
-.swatch-green {
-    background: #68B723;
-}
-
-.swatch-graphite {
-    background: #485A6C;
-}
-
-.corner-btn {
-    min-height: 36pt;
-    justify: start;
-    padding: 6pt 12pt;
+.wp-tile-active {
+    border: 3pt @accent;
 }
 
 .wp-preview {
     display: flex;
-    align: center;
-    justify: center;
-    width: 186pt;
-    height: 92pt;
+    direction: row;
+    align: start;
+    justify: end;
+    width: 100%;
+    height: 76pt;
+    padding: 6pt;
     border-radius: 5pt;
     border: 1pt @border-subtle;
 }
 
 .wp-preview-day {
     background: linear-gradient(vertical, #4A9BE8, #AED8FA);
-    color: #FFFFFF;
 }
 
 .wp-preview-night {
     background: linear-gradient(vertical, #161F30, #2D3E5B);
-    color: #E2ECFF;
 }
 
-/* ---- Displays Monitor Frame ---- */
-
-.monitor-card {
-    align: center;
-    padding: 16pt;
-    gap: 0pt;
+.wp-preview-solid {
+    background: @accent-700;
 }
 
-.monitor-bezel {
+.wp-preview-photo {
+    background: linear-gradient(vertical, #3A5A78, #7EA3C2);
+}
+
+.wp-check-badge {
+    width: 20pt;
+    height: 20pt;
+    border-radius: 10pt;
+    background: @accent;
+    color: @accent-on-fill;
+    font-size: 11pt;
+    font-weight: bold;
+    text-align: center;
+    padding: 2pt 0pt 0pt 0pt;
+}
+
+/* Visual 4-Corner Hot Corners Monitor Diagram */
+
+.hc-monitor {
     display: flex;
     direction: column;
-    padding: 8pt;
-    width: 380pt;
-    background: #22252A;
-    border: 1pt rgba(0, 0, 0, 0.45);
-    border-radius: 8pt;
-    shadow: 0pt 2pt 8pt @shadow-subtle;
+    padding: 12pt;
+    background: @sidebar-bg;
+    border: 2pt @border-strong;
+    border-radius: 10pt;
 }
 
-.monitor-screen {
+.hc-corner-card {
+    display: flex;
+    direction: column;
+    gap: 8pt;
+    padding: 10pt;
+    background: @view-bg;
+    border: 1pt @border-subtle;
+    border-radius: 6pt;
+}
+
+.hc-corner-active {
+    background: @accent-bg;
+    border: 1pt @accent-border;
+}
+
+.hc-corner-pos {
+    font-size: 11pt;
+    font-weight: semibold;
+    color: @text-secondary;
+}
+
+.hc-pip {
+    width: 12pt;
+    height: 12pt;
+    border-radius: 6pt;
+    background: @trough-bg;
+    border: 1pt @border-subtle;
+}
+
+.hc-pip-active {
+    background: @accent;
+    border: 1pt @accent-700;
+}
+
+.corner-btn {
+    min-height: 30pt;
+    justify: start;
+    padding: 4pt 10pt;
+    font-size: 12pt;
+}
+
+/* ---- Displays Plug: Blueberry Monitor Card & Warmth Bar ---- */
+
+.display-canvas {
+    align: center;
+    padding: 20pt;
+    background: @sidebar-bg;
+}
+
+.monitor-blue-card {
+    display: flex;
+    direction: column;
+    justify: between;
+    width: 360pt;
+    height: 148pt;
+    padding: 10pt 12pt;
+    background: linear-gradient(vertical, #8CD5FF, #64BAFF);
+    border: 2pt #3689E6;
+    border-radius: 6pt;
+    shadow: 0pt 2pt 6pt @shadow-subtle;
+}
+
+.monitor-badge-text {
+    font-size: 11pt;
+    font-weight: semibold;
+    color: #002E99;
+}
+
+.monitor-center {
     display: flex;
     direction: column;
     align: center;
     justify: center;
-    height: 112pt;
-    padding: 10pt;
+    grow: 1;
     gap: 4pt;
-    border-radius: 4pt;
-    background: linear-gradient(vertical, #2A4B7C, #3B6BA5);
 }
 
-.monitor-title {
-    font-size: 13pt;
-    font-weight: semibold;
-    color: #FFFFFF;
+.monitor-blue-title {
+    font-size: 15pt;
+    font-weight: bold;
+    color: #002E99;
 }
 
-.monitor-sub {
+.monitor-blue-sub {
     font-size: 11pt;
-    color: rgba(255, 255, 255, 0.85);
+    font-weight: medium;
+    color: #0D52BF;
 }
 
-.monitor-stand {
-    width: 84pt;
-    height: 10pt;
-    background: @border-strong;
-    border-radius: 0pt 0pt 4pt 4pt;
+.warmth-bar {
+    height: 8pt;
+    min-height: 8pt;
+    border-radius: 4pt;
+    background: linear-gradient(horizontal, #FFE16B, #F37329);
 }
 
 /* ---- Keyboard Shortcuts ---- */
@@ -445,9 +647,88 @@ button.plug-tile:focus {
     font-size: 11pt;
     font-weight: semibold;
     color: @text-primary;
+    shrink: 0;
 }
 
-/* ---- Network, Preview & Applications Badges ---- */
+/* ---- Notifications Plug: Signature Purple DND Banner & Preview Cards ---- */
+
+.dnd-banner {
+    display: flex;
+    direction: row;
+    align: center;
+    padding: 12pt 14pt;
+    gap: 12pt;
+    background: #8C53CB;
+    color: #FFFFFF;
+    border: 1pt #7239B3;
+    border-radius: 6pt;
+    inner-highlight: 1pt rgba(255, 255, 255, 0.25);
+    shadow: 0pt 1pt 3pt @shadow-subtle;
+}
+
+.dnd-banner-title {
+    font-size: 13pt;
+    font-weight: bold;
+    color: #FFFFFF;
+}
+
+.dnd-banner-body {
+    font-size: 11pt;
+    color: rgba(255, 255, 255, 0.90);
+    text-overflow: wrap;
+}
+
+.notif-opt-card {
+    display: flex;
+    direction: column;
+    padding: 8pt;
+    gap: 8pt;
+    background: @sidebar-bg;
+    border: 1pt @border-subtle;
+    border-radius: 6pt;
+}
+
+.notif-preview-box {
+    display: flex;
+    direction: column;
+    justify: between;
+    align: end;
+    height: 54pt;
+    padding: 6pt;
+    background: @view-bg;
+    border: 1pt @border-subtle;
+    border-radius: 4pt;
+}
+
+.notif-preview-center {
+    align: center;
+    justify: center;
+    background: @accent-bg;
+}
+
+.notif-mini-bubble {
+    width: 56pt;
+    height: 14pt;
+    border-radius: 3pt;
+    background: @accent;
+}
+
+.notif-mini-dock {
+    width: 48pt;
+    height: 6pt;
+    border-radius: 3pt;
+    background: @border-strong;
+}
+
+.notif-mini-sheet {
+    width: 46pt;
+    height: 36pt;
+    border-radius: 3pt;
+    background: @accent-bg;
+    border: 1pt @accent-border;
+}
+
+/* ---- Network, Applications & System Badges, Inspector & Crest ---- */
 
 .preview-pill {
     padding: 1pt 7pt;
@@ -471,6 +752,30 @@ button.plug-tile:focus {
     shrink: 0;
 }
 
+.default-app-tile {
+    display: flex;
+    direction: row;
+    align: center;
+    padding: 10pt;
+    gap: 10pt;
+    background: @sidebar-bg;
+    border: 1pt @border-subtle;
+    border-radius: 6pt;
+}
+
+.inspector-card {
+    border: 1pt @accent-border;
+}
+
+.slot-chip {
+    padding: 4pt 8pt;
+    border-radius: 4pt;
+    background: @sidebar-bg;
+    border: 1pt @border-subtle;
+    font-size: 11pt;
+    color: @text-primary;
+}
+
 .apps-list {
     display: flex;
     direction: column;
@@ -487,6 +792,16 @@ button.plug-tile:focus {
     background: @sidebar-bg;
     border: 1pt @border-subtle;
     border-radius: 5pt;
+    cursor: pointer;
+}
+
+.app-row:hover {
+    background: @hover-tint;
+}
+
+.app-row-selected {
+    background: @accent-bg;
+    border: 1pt @accent-border;
 }
 
 .app-row-left {
@@ -517,4 +832,24 @@ button.plug-tile:focus {
     font-size: 11pt;
     font-weight: semibold;
     shrink: 0;
+}
+
+.os-crest {
+    display: flex;
+    align: center;
+    justify: center;
+    width: 64pt;
+    height: 64pt;
+    border-radius: 32pt;
+    background: linear-gradient(vertical, @accent-300, @accent-700);
+    border: 1pt @accent-700;
+    inner-highlight: 1pt rgba(255, 255, 255, 0.35);
+    shrink: 0;
+}
+
+.storage-bar {
+    height: 8pt;
+    min-height: 8pt;
+    border-radius: 4pt;
+    background: linear-gradient(horizontal, @accent-300, @accent-500);
 }

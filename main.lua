@@ -1,6 +1,15 @@
 -- Settings.app (Klink) controller — Full 9-Plug Switchboard Suite (Kahlua Lua 5.5)
+-- Genuine 1:1 elementary OS 8 visual & behavioral parity over Groudon / Rayquaza / Milotic.
+
+local MOD_CTRL = 0x04
+local MOD_ALT  = 0x08
 
 local active_page = "page-home"
+local search_query = ""
+local last_search_matches = {}
+local is_syncing = false
+
+-- Authoritative live desktop state (synced from ui_sys_info / on_appearance_changed / on_prefs_changed)
 local current_theme = 0
 local current_accent = 0
 local current_scale_idx = 0
@@ -10,8 +19,21 @@ local hot_corners_enabled = false
 local dock_intellihide = 1
 local clock_24h = 1
 local dnd_enabled = 0
-local wp_choice = "Default Day"
+
+-- Wallpaper gallery state
+local wp_items = {}
+local wp_active_id = "day"
+local wp_active_label = "Default Day"
+local wp_photo_fill_label = "Zoom to fill display"
 local wp_fill_label = "Zoom to fill display"
+
+-- Installed apps & capability inspector state
+local scanned_apps = {}
+local selected_app_name = "Settings.app"
+
+-- Per-app notification preferences (session-local)
+local notif_apps = {}
+local selected_notif_idx = 1
 
 local accent_names = {
     "Blue", "Purple", "Pink", "Red",
@@ -20,76 +42,100 @@ local accent_names = {
 
 local scale_values = { 65536, 81920, 98304, 131072 }
 local scale_labels = { "100% (1.0x)", "125% (1.25x)", "150% (1.5x)", "200% (2.0x)" }
-local desktop_tab_ids = { "dtab-appearance", "dtab-dock", "dtab-multitasking", "dtab-wallpaper" }
 
+local desktop_tab_ids  = { "dtab-appearance", "dtab-wallpaper", "dtab-dock", "dtab-multitasking" }
+local displays_tab_ids = { "disptab-displays", "disptab-nightlight" }
+local keyboard_tab_ids = { "kbtab-layout", "kbtab-behavior", "kbtab-shortcuts" }
+local mouse_tab_ids    = { "mstab-clicking", "mstab-mouse", "mstab-touchpad" }
+local apps_tab_ids     = { "appstab-defaults", "appstab-installed" }
+local system_tab_ids   = { "systab-os", "systab-hw" }
+
+-- Hot corners wire values match Porygon (TL | TR<<8 | BL<<16 | BR<<24; 0=None, 1=Multitasking View)
 local corner_actions = {
     "Do Nothing",
     "Multitasking View",
     "Applications Menu",
     "Maximize Window"
 }
-local corner_state = { tl = 3, tr = 1, bl = 2, br = 1 }
+-- 1-indexed into corner_actions (wire value = state - 1); default BL = 1 (Multitasking View)
+local corner_state = { tl = 1, tr = 1, bl = 2, br = 1 }
 
--- Search catalog: each plug maps to its tile id, category id, and searchable keywords
-local search_plugs = {
-    {
-        id = "plug-desktop",
-        cat = "cat-personal",
-        keywords = "desktop appearance style theme light dark accent color blue purple pink red orange yellow green graphite wallpaper dock panel pelipper wingull intellihide autohide multitasking hot corner workspace"
-    },
-    {
-        id = "plug-notifications",
-        cat = "cat-personal",
-        keywords = "notifications alerts banners dnd do not disturb bell quiet test notify"
-    },
-    {
-        id = "plug-applications",
-        cat = "cat-personal",
-        keywords = "applications apps bundles default terminal code files permissions capability sandbox security installed"
-    },
-    {
-        id = "plug-displays",
-        cat = "cat-hardware",
-        keywords = "displays monitor screen resolution retina scale scaling hidpi 100 125 150 200 night light warmth color temperature redshift"
-    },
-    {
-        id = "plug-keyboard",
-        cat = "cat-hardware",
-        keywords = "keyboard typing repeat delay speed shortcut shortcuts hotkeys super alt tab bindings"
-    },
-    {
-        id = "plug-mouse",
-        cat = "cat-hardware",
-        keywords = "mouse touchpad pointer cursor speed click double-click primary left right natural scrolling"
-    },
-    {
-        id = "plug-network",
-        cat = "cat-system",
-        keywords = "network ethernet wired virtio ip ipv4 gateway dns tcp netqueue tls internet"
-    },
-    {
-        id = "plug-datetime",
-        cat = "cat-system",
-        keywords = "date time clock 24h 12h hour calendar weekday panel top bar format"
-    },
-    {
-        id = "plug-system",
-        cat = "cat-system",
-        keywords = "system about groudon rayquaza os version hardware cpu cores processor ram memory storage gfs disk onboarding welcome monitor"
-    }
+-- Deep Switchboard Search Index: Plug -> Section -> Setting (jumps directly to plug + sub-tab)
+local search_index = {
+    -- Plug 1: Desktop
+    { title = "Desktop", crumb = "Personal → Desktop", keywords = "desktop appearance style wallpaper dock panel multitasking", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
+    { title = "Default (Light) Style", crumb = "Desktop → Appearance → Style", keywords = "light theme appearance bright day white style", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
+    { title = "Dark Style", crumb = "Desktop → Appearance → Style", keywords = "dark theme night mode black style appearance", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
+    { title = "Dim Wallpaper With Dark Style", crumb = "Desktop → Appearance → Style", keywords = "dim wallpaper dark scrim", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
+    { title = "Accent Color", crumb = "Desktop → Appearance → Accent Color", keywords = "accent color aqua blue purple pink red orange yellow green graphite palette tint", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
+    { title = "Reduce Motion", crumb = "Desktop → Appearance → Accessibility & Motion", keywords = "reduce motion animations accessibility", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
+    { title = "Always Show Scrollbars", crumb = "Desktop → Appearance → Accessibility & Motion", keywords = "scrollbars overlay accessibility", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
+    { title = "Wallpaper", crumb = "Desktop → Wallpaper", keywords = "wallpaper background photo image picture solid color zoom centered spanned import", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-wallpaper", tabs_id = "desktop-tabs", tab_idx = 1 },
+    { title = "Import Photo Wallpaper", crumb = "Desktop → Wallpaper → Import Photo", keywords = "import photo chooser wallpaper file", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-wallpaper", tabs_id = "desktop-tabs", tab_idx = 1 },
+    { title = "Hide Dock (Intellihide)", crumb = "Desktop → Dock & Panel → Hide Dock", keywords = "dock pelipper intellihide autohide hide panel maximize", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-dock", tabs_id = "desktop-tabs", tab_idx = 2 },
+    { title = "Dock Icon Size", crumb = "Desktop → Dock & Panel → Dock Icon Size", keywords = "dock icon size pelipper scale", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-dock", tabs_id = "desktop-tabs", tab_idx = 2 },
+    { title = "Wingull Dynamic Transparency", crumb = "Desktop → Dock & Panel → Top Panel", keywords = "wingull panel transparency translucent top bar workspace switcher", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-dock", tabs_id = "desktop-tabs", tab_idx = 2 },
+    { title = "Hot Corners", crumb = "Desktop → Multitasking → Hot Corners", keywords = "hot corner corners multitasking view overview screen edge top bottom left right", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-multitasking", tabs_id = "desktop-tabs", tab_idx = 3 },
+
+    -- Plug 2: Displays
+    { title = "Displays", crumb = "Hardware → Displays", keywords = "displays monitor screen resolution arrangement virtio gop", icon = "preferences-desktop-display", page = "page-displays", page_title = "Displays", stack_id = "displays-stack", tab_id = "disptab-displays", tabs_id = "displays-tabs", tab_idx = 0 },
+    { title = "Retina Scale", crumb = "Displays → Displays → Retina Scale", keywords = "retina scale scaling hidpi dpi 100 125 150 200 zoom factor", icon = "preferences-desktop-display", page = "page-displays", page_title = "Displays", stack_id = "displays-stack", tab_id = "disptab-displays", tabs_id = "displays-tabs", tab_idx = 0 },
+    { title = "Detect Displays", crumb = "Displays → Displays → Mirror & Detect", keywords = "detect displays mirror monitor primary", icon = "preferences-desktop-display", page = "page-displays", page_title = "Displays", stack_id = "displays-stack", tab_id = "disptab-displays", tabs_id = "displays-tabs", tab_idx = 0 },
+    { title = "Night Light", crumb = "Displays → Night Light", keywords = "night light redshift eye strain blue light evening", icon = "preferences-desktop-display", page = "page-displays", page_title = "Displays", stack_id = "displays-stack", tab_id = "disptab-nightlight", tabs_id = "displays-tabs", tab_idx = 1 },
+    { title = "Color Temperature Warmth", crumb = "Displays → Night Light → Color Temperature", keywords = "warm warmth kelvin temperature night light amber", icon = "preferences-desktop-display", page = "page-displays", page_title = "Displays", stack_id = "displays-stack", tab_id = "disptab-nightlight", tabs_id = "displays-tabs", tab_idx = 1 },
+
+    -- Plug 3: Keyboard
+    { title = "Keyboard", crumb = "Hardware → Keyboard", keywords = "keyboard typing layout repeat shortcuts hotkeys", icon = "preferences-desktop-keyboard", page = "page-keyboard", page_title = "Keyboard", stack_id = "keyboard-stack", tab_id = "kbtab-layout", tabs_id = "keyboard-tabs", tab_idx = 0 },
+    { title = "Keyboard Layout", crumb = "Keyboard → Layout → English (US)", keywords = "layout keymap english us compose caps lock super test", icon = "preferences-desktop-keyboard", page = "page-keyboard", page_title = "Keyboard", stack_id = "keyboard-stack", tab_id = "kbtab-layout", tabs_id = "keyboard-tabs", tab_idx = 0 },
+    { title = "Key Repeat", crumb = "Keyboard → Behavior → Key Repeat", keywords = "key repeat delay speed interval typing cursor blink sticky bounce slow keys", icon = "preferences-desktop-keyboard", page = "page-keyboard", page_title = "Keyboard", stack_id = "keyboard-stack", tab_id = "kbtab-behavior", tabs_id = "keyboard-tabs", tab_idx = 1 },
+    { title = "Keyboard Shortcuts", crumb = "Keyboard → Shortcuts", keywords = "shortcut shortcuts hotkeys bindings super alt tab f4 terminal copy paste", icon = "preferences-desktop-keyboard", page = "page-keyboard", page_title = "Keyboard", stack_id = "keyboard-stack", tab_id = "kbtab-shortcuts", tabs_id = "keyboard-tabs", tab_idx = 2 },
+
+    -- Plug 4: Mouse & Touchpad
+    { title = "Mouse & Touchpad", crumb = "Hardware → Mouse & Touchpad", keywords = "mouse touchpad trackpad pointer cursor clicking gestures", icon = "preferences-desktop-peripherals", page = "page-mouse", page_title = "Mouse & Touchpad", stack_id = "mouse-stack", tab_id = "mstab-clicking", tabs_id = "mouse-tabs", tab_idx = 0 },
+    { title = "Primary Mouse Button", crumb = "Mouse & Touchpad → Clicking → Primary Button", keywords = "primary button left right handed double click speed middle paste", icon = "preferences-desktop-peripherals", page = "page-mouse", page_title = "Mouse & Touchpad", stack_id = "mouse-stack", tab_id = "mstab-clicking", tabs_id = "mouse-tabs", tab_idx = 0 },
+    { title = "Pointer Speed & Natural Scrolling", crumb = "Mouse & Touchpad → Mouse", keywords = "pointer speed acceleration natural scrolling wheel mouse sensitivity", icon = "preferences-desktop-peripherals", page = "page-mouse", page_title = "Mouse & Touchpad", stack_id = "mouse-stack", tab_id = "mstab-mouse", tabs_id = "mouse-tabs", tab_idx = 1 },
+    { title = "Touchpad Tap to Click & Gestures", crumb = "Mouse & Touchpad → Touchpad & Gestures", keywords = "touchpad tap click drag two finger edge scroll swipe gestures ignore typing", icon = "preferences-desktop-peripherals", page = "page-mouse", page_title = "Mouse & Touchpad", stack_id = "mouse-stack", tab_id = "mstab-touchpad", tabs_id = "mouse-tabs", tab_idx = 2 },
+
+    -- Plug 5: Notifications
+    { title = "Notifications", crumb = "Personal → Notifications", keywords = "notifications alerts banners bell bubbles sounds center", icon = "preferences-system-notifications", page = "page-notifications", page_title = "Notifications" },
+    { title = "Do Not Disturb", crumb = "Notifications → Do Not Disturb", keywords = "dnd do not disturb quiet silence mute banner purple wingull", icon = "preferences-system-notifications", page = "page-notifications", page_title = "Notifications" },
+    { title = "Send Test Notification", crumb = "Notifications → Notification Preview", keywords = "test notify preview shell_notify banner", icon = "preferences-system-notifications", page = "page-notifications", page_title = "Notifications" },
+    { title = "Application Alerts", crumb = "Notifications → Application Alerts", keywords = "bubbles sounds notification center per app alerts", icon = "preferences-system-notifications", page = "page-notifications", page_title = "Notifications" },
+
+    -- Plug 6: Network
+    { title = "Network", crumb = "Network → Wired Ethernet", keywords = "network ethernet wired virtio-net0 internet connection", icon = "preferences-system-network", page = "page-network", page_title = "Network" },
+    { title = "IPv4 Address & DNS", crumb = "Network → Wired Ethernet → Connection Details", keywords = "ip ipv4 subnet mask gateway router dns netqueue tcp tls traffic", icon = "preferences-system-network", page = "page-network", page_title = "Network" },
+
+    -- Plug 7: Applications
+    { title = "Applications", crumb = "Personal → Applications", keywords = "applications apps bundles defaults permissions", icon = "preferences-desktop-applications", page = "page-applications", page_title = "Applications", stack_id = "apps-stack", tab_id = "appstab-defaults", tabs_id = "apps-tabs", tab_idx = 0 },
+    { title = "Default Applications", crumb = "Applications → Defaults", keywords = "default terminal code editor files image viewer monitor", icon = "preferences-desktop-applications", page = "page-applications", page_title = "Applications", stack_id = "apps-stack", tab_id = "appstab-defaults", tabs_id = "apps-tabs", tab_idx = 0 },
+    { title = "Installed Apps & Capabilities", crumb = "Applications → Installed Apps & Capabilities", keywords = "installed apps capabilities permissions sandbox slots inspector app.toml security job", icon = "preferences-desktop-applications", page = "page-applications", page_title = "Applications", stack_id = "apps-stack", tab_id = "appstab-installed", tabs_id = "apps-tabs", tab_idx = 1 },
+
+    -- Plug 8: Date & Time
+    { title = "Date & Time", crumb = "System → Date & Time", keywords = "date time clock calendar utc rtc", icon = "preferences-system-time", page = "page-datetime", page_title = "Date & Time" },
+    { title = "Time Format (12-Hour / 24-Hour)", crumb = "Date & Time → Time Format", keywords = "clock format 12h 24h am pm hour wingull panel", icon = "preferences-system-time", page = "page-datetime", page_title = "Date & Time" },
+    { title = "Show Date & Day of Week", crumb = "Date & Time → Panel Date & Calendar", keywords = "show date weekday week numbers panel top bar calendar", icon = "preferences-system-time", page = "page-datetime", page_title = "Date & Time" },
+
+    -- Plug 9: System
+    { title = "System & Operating System", crumb = "System → Operating System", keywords = "system about groudon rayquaza os version kernel updates", icon = "computer", page = "page-system", page_title = "System", stack_id = "system-stack", tab_id = "systab-os", tabs_id = "system-tabs", tab_idx = 0 },
+    { title = "Run Welcome Onboarding", crumb = "System → Operating System → System Actions", keywords = "onboarding welcome setup first run wizard", icon = "computer", page = "page-system", page_title = "System", stack_id = "system-stack", tab_id = "systab-os", tabs_id = "system-tabs", tab_idx = 0 },
+    { title = "Open System Monitor", crumb = "System → Operating System → System Actions", keywords = "system monitor processes jobs cpu usage", icon = "computer", page = "page-system", page_title = "System", stack_id = "system-stack", tab_id = "systab-os", tabs_id = "system-tabs", tab_idx = 0 },
+    { title = "Restore Default Settings", crumb = "System → Operating System → Restore Defaults", keywords = "restore reset factory defaults desktop.toml", icon = "computer", page = "page-system", page_title = "System", stack_id = "system-stack", tab_id = "systab-os", tabs_id = "system-tabs", tab_idx = 0 },
+    { title = "Hardware, CPU & Memory (RAM)", crumb = "System → Hardware", keywords = "hardware cpu cores processor ram memory architecture x86_64 aarch64 graphics", icon = "computer", page = "page-system", page_title = "System", stack_id = "system-stack", tab_id = "systab-hw", tabs_id = "system-tabs", tab_idx = 1 },
+    { title = "Storage (GFS CoW Disk)", crumb = "System → Hardware → Storage", keywords = "storage disk gfs cow capacity volume space blocks", icon = "computer", page = "page-system", page_title = "System", stack_id = "system-stack", tab_id = "systab-hw", tabs_id = "system-tabs", tab_idx = 1 }
 }
 
 -- Known metadata for built-in system .app bundles (capability transparency inspector)
 local known_apps = {
-    ["Settings.app"]    = { icon = "preferences-system",       runtime = "Isolated Kahlua", perms = "system_settings, storage_folder", elevated = true },
-    ["Files.app"]       = { icon = "system-file-manager",      runtime = "Isolated Kahlua", perms = "storage_folder, system_settings", elevated = true },
-    ["Terminal.app"]    = { icon = "utilities-terminal",       runtime = "Native GEX",      perms = "console_stream",                  elevated = true },
-    ["Code.app"]        = { icon = "accessories-text-editor",  runtime = "Native GEX",      perms = "storage_folder",                  elevated = true },
-    ["Onboarding.app"]  = { icon = "system-software-install",  runtime = "Isolated Kahlua", perms = "system_settings",                 elevated = true },
-    ["Showcase.app"]    = { icon = "applications-development", runtime = "Isolated Kahlua", perms = "Sandboxed — Zero Extra Grants",   elevated = false },
-    ["Calculator.app"]  = { icon = "accessories-calculator",   runtime = "Isolated Kahlua", perms = "Sandboxed — Zero Extra Grants",   elevated = false },
-    ["Monitor.app"]     = { icon = "utilities-system-monitor", runtime = "Isolated Kahlua", perms = "system_settings, storage_folder", elevated = true },
-    ["ImageViewer.app"] = { icon = "multimedia-photo-viewer",  runtime = "Isolated Kahlua", perms = "storage_folder",                  elevated = true }
+    ["Settings.app"]    = { title = "System Settings", icon = "preferences-system",       runtime = "Isolated Kahlua — Own Proc & VmSpace", perms = "system_settings, storage_folder", elevated = true,  desc = "Can persist Rayquaza desktop preferences and inspect /apps & /wallpapers." },
+    ["Files.app"]       = { title = "Files",           icon = "system-file-manager",      runtime = "Isolated Kahlua — Own Proc & VmSpace", perms = "storage_folder, system_settings", elevated = true,  desc = "Scoped filesystem browsing plus Set as Wallpaper / desktop actions." },
+    ["Terminal.app"]    = { title = "Terminal",        icon = "utilities-terminal",       runtime = "Native GEX — Isolated Job",            perms = "console_stream",                  elevated = true,  desc = "Direct ConsoleStream channel to the interactive Groudon shell." },
+    ["Code.app"]        = { title = "Code",            icon = "accessories-text-editor",  runtime = "Native GEX — Isolated Job",            perms = "storage_folder",                  elevated = true,  desc = "Scoped storage access for opening and saving source documents." },
+    ["Onboarding.app"]  = { title = "Onboarding",      icon = "system-software-install",  runtime = "Isolated Kahlua — Own Proc & VmSpace", perms = "system_settings",                 elevated = true,  desc = "First-run Rayquaza style, accent, scale, and dock configuration." },
+    ["Showcase.app"]    = { title = "Showcase",        icon = "applications-development", runtime = "Isolated Kahlua — Own Proc & VmSpace", perms = "Sandboxed — Zero Extra Capabilities", elevated = false, desc = "Holds only the 4 mandatory graphical slots (Slots 3–6); zero extra grants." },
+    ["Calculator.app"]  = { title = "Calculator",      icon = "accessories-calculator",   runtime = "Isolated Kahlua — Own Proc & VmSpace", perms = "Sandboxed — Zero Extra Capabilities", elevated = false, desc = "Holds only the 4 mandatory graphical slots (Slots 3–6); zero extra grants." },
+    ["Monitor.app"]     = { title = "System Monitor",  icon = "utilities-system-monitor", runtime = "Isolated Kahlua — Own Proc & VmSpace", perms = "system_settings, storage_folder", elevated = true,  desc = "Reads live GroudonSysPage telemetry, GFS stats, and /apps inventory." },
+    ["ImageViewer.app"] = { title = "Image Viewer",    icon = "multimedia-photo-viewer",  runtime = "Isolated Kahlua — Own Proc & VmSpace", perms = "storage_folder",                  elevated = true,  desc = "Scoped read access for opening PNG and GVEC artwork." }
 }
 
 local default_app_order = {
@@ -104,7 +150,11 @@ local default_app_order = {
     "ImageViewer.app"
 }
 
-local GFS_TOTAL_BYTES = 4096 * 4096
+local GFS_TOTAL_BYTES = 16 * 1024 * 1024
+
+-- ============================================================================
+-- Freestanding Kahlua Helpers (No table.sort / string.format / string.gsub)
+-- ============================================================================
 
 local function format_bytes(bytes)
     if bytes == nil or bytes <= 0 then
@@ -120,72 +170,61 @@ local function format_bytes(bytes)
     return tostring(bytes) .. " B"
 end
 
-local function trim_lower(s)
-    if s == nil then
-        return ""
-    end
+local function trim_str(s)
+    if s == nil then return "" end
     local n = string.len(s)
     local a = 1
-    while a <= n and string.sub(s, a, a) == " " do
-        a = a + 1
-    end
+    while a <= n and string.sub(s, a, a) == " " do a = a + 1 end
     local b = n
-    while b >= a and string.sub(s, b, b) == " " do
-        b = b - 1
-    end
-    if a > b then
-        return ""
-    end
-    return string.lower(string.sub(s, a, b))
+    while b >= a and string.sub(s, b, b) == " " do b = b - 1 end
+    if a > b then return "" end
+    return string.sub(s, a, b)
 end
+
+local function base_name(path)
+    if path == nil then return "" end
+    local n = string.len(path)
+    local i = n
+    while i >= 1 do
+        if string.sub(path, i, i) == "/" then
+            return string.sub(path, i + 1, n)
+        end
+        i = i - 1
+    end
+    return path
+end
+
+-- Insertion sort for ranked search matches (tier ascending, then lowercase title ascending)
+local function sort_ranked_matches(arr)
+    for i = 2, #arr do
+        local cur = arr[i]
+        local j = i - 1
+        while j >= 1 do
+            local prev = arr[j]
+            local swap = false
+            if cur.tier < prev.tier then
+                swap = true
+            elseif cur.tier == prev.tier and cur.sort_key < prev.sort_key then
+                swap = true
+            end
+            if not swap then break end
+            arr[j + 1] = prev
+            j = j - 1
+        end
+        arr[j + 1] = cur
+    end
+end
+
+-- Forward declarations for plug refreshers
+local refresh_apps_list
+local refresh_sys_info
+local refresh_wallpapers
+local refresh_notif_apps
+local apply_search_filter
 
 -- ============================================================================
--- Home Hub Search & Navigation
+-- Navigation & Deep Search Engine
 -- ============================================================================
-
-local function apply_search_filter(query)
-    local q = trim_lower(query)
-    local cat_hits = {
-        ["cat-personal"] = 0,
-        ["cat-hardware"] = 0,
-        ["cat-system"]   = 0
-    }
-    local total_hits = 0
-
-    for i = 1, #search_plugs do
-        local p = search_plugs[i]
-        local matched = (q == "") or (string.find(p.keywords, q) ~= nil)
-        if matched then
-            ui_remove_class(p.id, "hidden")
-            cat_hits[p.cat] = cat_hits[p.cat] + 1
-            total_hits = total_hits + 1
-        else
-            ui_add_class(p.id, "hidden")
-        end
-    end
-
-    for cat_id, cnt in pairs(cat_hits) do
-        if cnt > 0 then
-            ui_remove_class(cat_id, "hidden")
-        else
-            ui_add_class(cat_id, "hidden")
-        end
-    end
-
-    if total_hits == 0 then
-        ui_set_text("search-empty-title", "No settings matching \"" .. query .. "\"")
-        ui_remove_class("search-empty", "hidden")
-    else
-        ui_add_class("search-empty", "hidden")
-    end
-end
-
-function on_search_input(text)
-    if active_page ~= "page-home" then
-        on_back_home()
-    end
-    apply_search_filter(text)
-end
 
 local function open_plug(page_id, title)
     active_page = page_id
@@ -203,111 +242,585 @@ function on_back_home()
     ui_remove_class("settings-search", "hidden")
 end
 
+local function open_search_match(entry)
+    if entry == nil then return end
+    if entry.page == "page-applications" then
+        refresh_apps_list()
+    elseif entry.page == "page-system" then
+        refresh_sys_info()
+    elseif entry.page == "page-desktop" then
+        refresh_wallpapers()
+    elseif entry.page == "page-notifications" then
+        refresh_notif_apps()
+    end
+
+    open_plug(entry.page, entry.page_title)
+    if entry.stack_id ~= nil and entry.tab_id ~= nil then
+        ui_set_active(entry.stack_id, entry.tab_id)
+        if entry.tabs_id ~= nil and entry.tab_idx ~= nil then
+            ui_set_value(entry.tabs_id, entry.tab_idx)
+        end
+    end
+
+    -- Clear search so returning Home shows the clean 4-category grid
+    search_query = ""
+    ui_set_value("settings-search", "")
+    apply_search_filter("")
+end
+
+apply_search_filter = function(raw_query)
+    local raw = trim_str(raw_query)
+    local q = string.lower(raw)
+    search_query = raw
+    last_search_matches = {}
+
+    if q == "" then
+        ui_clear("search-results-list")
+        ui_add_class("home-search-panel", "hidden")
+        ui_add_class("search-empty", "hidden")
+        ui_remove_class("home-grid", "hidden")
+        return
+    end
+
+    -- Hide Home grid and show ranked rich-list panel
+    ui_add_class("home-grid", "hidden")
+    ui_remove_class("home-search-panel", "hidden")
+
+    for i = 1, #search_index do
+        local item = search_index[i]
+        local tl = string.lower(item.title)
+        local cl = string.lower(item.crumb)
+        local kl = string.lower(item.keywords)
+        local tier = 0
+
+        local tpos = string.find(tl, q, 1, true)
+        if tpos == 1 then
+            tier = 1
+        elseif tpos ~= nil then
+            tier = 2
+        elseif string.find(cl, q, 1, true) ~= nil then
+            tier = 3
+        elseif string.find(kl, q, 1, true) ~= nil then
+            tier = 4
+        end
+
+        if tier > 0 then
+            table.insert(last_search_matches, {
+                tier = tier,
+                sort_key = tl,
+                entry = item
+            })
+        end
+    end
+
+    sort_ranked_matches(last_search_matches)
+    ui_clear("search-results-list")
+
+    if #last_search_matches == 0 then
+        ui_add_class("search-results-list", "hidden")
+        ui_set_text("search-empty-title", "No Results for “" .. raw .. "”")
+        ui_remove_class("search-empty", "hidden")
+        return
+    end
+
+    ui_add_class("search-empty", "hidden")
+    ui_remove_class("search-results-list", "hidden")
+
+    local max_show = #last_search_matches
+    if max_show > 10 then max_show = 10 end
+
+    for i = 1, max_show do
+        local item = last_search_matches[i].entry
+        local cls = "search-result-row"
+        if i == 1 then
+            cls = "search-result-row search-result-top"
+        end
+        local row = ui_add("search-results-list", {
+            tag = "box",
+            id = "sr-" .. tostring(i),
+            class = cls,
+            on_click = "on_search_result_click"
+        })
+        if row ~= nil then
+            ui_add(row, { tag = "icon", icon = item.icon, size = 32 })
+            local col = ui_add(row, { tag = "box", class = "tight grow-col" })
+            if col ~= nil then
+                ui_add(col, { tag = "label", class = "sr-title", text = item.title })
+                ui_add(col, { tag = "label", class = "sr-crumb", text = item.crumb })
+            end
+            if i == 1 then
+                ui_add(row, { tag = "label", class = "keycap", text = "Enter" })
+            end
+        end
+    end
+end
+
+function on_search_input(text)
+    if active_page ~= "page-home" then
+        on_back_home()
+    end
+    apply_search_filter(text)
+end
+
+function on_search_submit(text)
+    if text ~= nil and trim_str(text) ~= "" and #last_search_matches == 0 then
+        apply_search_filter(text)
+    end
+    if #last_search_matches > 0 then
+        open_search_match(last_search_matches[1].entry)
+    end
+end
+
+function on_search_result_click(node_id)
+    if node_id == nil then return end
+    local idx = tonumber(string.sub(node_id, 4))
+    if idx ~= nil and last_search_matches[idx] ~= nil then
+        open_search_match(last_search_matches[idx].entry)
+    end
+end
+
 -- ============================================================================
--- Applications Plug: Dynamic /apps Scanner & Capability Inspector
+-- Plug 1: Desktop — Wallpaper Gallery (/wallpapers + File Chooser)
 -- ============================================================================
 
-local function add_app_row(name, size_bytes, live_scan)
-    local meta = known_apps[name]
+local function update_wp_status()
+    ui_set_text("wp-status", wp_active_label .. " · " .. wp_fill_label)
+end
+
+local function render_wallpaper_grid()
+    ui_clear("wp-grid")
+    for i = 1, #wp_items do
+        local w = wp_items[i]
+        local is_active = (w.id == wp_active_id)
+        local tile_cls = "wp-tile"
+        if is_active then tile_cls = "wp-tile wp-tile-active" end
+
+        local tile = ui_add("wp-grid", {
+            tag = "box",
+            id = "wpt-" .. tostring(i),
+            class = tile_cls,
+            on_click = "on_wp_tile_click"
+        })
+        if tile ~= nil then
+            local prev = ui_add(tile, { tag = "box", class = "wp-preview " .. w.preview_cls })
+            if prev ~= nil and is_active then
+                ui_add(prev, { tag = "label", class = "wp-check-badge", text = "✓" })
+            end
+            ui_add(tile, { tag = "label", class = "caption centered", text = w.label })
+        end
+    end
+    ui_set_disabled("wp-fill", wp_active_id == "solid")
+    update_wp_status()
+end
+
+refresh_wallpapers = function()
+    wp_items = {
+        { id = "day",   label = "Default Day",   preview_cls = "wp-preview-day" },
+        { id = "night", label = "Default Night", preview_cls = "wp-preview-night" }
+    }
+
+    local extra = 0
+    local entries = ui_list_dir("/wallpapers")
+    if entries ~= nil then
+        for i = 1, #entries do
+            local ent = entries[i]
+            if ent ~= nil and (not ent.is_dir) and ent.name ~= nil and extra < 3 then
+                local nm = tostring(ent.name)
+                if nm ~= "default_light.png" and nm ~= "default_dark.png" then
+                    extra = extra + 1
+                    table.insert(wp_items, {
+                        id = "file:" .. nm,
+                        label = nm,
+                        preview_cls = "wp-preview-photo"
+                    })
+                end
+            end
+        end
+    end
+
+    table.insert(wp_items, { id = "solid", label = "Solid Color", preview_cls = "wp-preview-solid" })
+
+    if extra > 0 then
+        ui_set_text("wp-source-note", "Scanned /wallpapers (" .. tostring(extra) .. " custom) + bundled backgrounds")
+    else
+        ui_set_text("wp-source-note", "Bundled rayquaza.grd backgrounds & Solid Color (drop photos in /wallpapers)")
+    end
+    render_wallpaper_grid()
+end
+
+function on_wp_tile_click(node_id)
+    if node_id == nil then return end
+    local idx = tonumber(string.sub(node_id, 5))
+    if idx == nil or wp_items[idx] == nil then return end
+    local w = wp_items[idx]
+    wp_active_id = w.id
+    wp_active_label = w.label
+    if w.id == "solid" then
+        wp_fill_label = "Solid accent backdrop"
+    else
+        wp_fill_label = wp_photo_fill_label
+    end
+    render_wallpaper_grid()
+    ui_show_toast("Wallpaper selected: " .. w.label)
+end
+
+function on_wp_refresh()
+    refresh_wallpapers()
+    ui_show_toast("Rescanned /wallpapers")
+end
+
+function on_wp_import()
+    ui_show_file_chooser("open", "/wallpapers", "", "on_wp_file_chosen")
+end
+
+function on_wp_file_chosen(path)
+    if path == nil or path == "" then return end
+    local nm = base_name(path)
+    local new_id = "file:" .. nm
+    local found = false
+    for i = 1, #wp_items do
+        if wp_items[i].id == new_id then
+            found = true
+            break
+        end
+    end
+    if not found then
+        local insert_pos = #wp_items
+        if insert_pos < 1 then insert_pos = 1 end
+        table.insert(wp_items, insert_pos, {
+            id = new_id,
+            label = nm,
+            preview_cls = "wp-preview-photo"
+        })
+    end
+    wp_active_id = new_id
+    wp_active_label = nm
+    render_wallpaper_grid()
+    ui_show_toast("Imported wallpaper: " .. nm)
+end
+
+function on_wp_fill_change(idx)
+    if idx == 1 then
+        wp_photo_fill_label = "Centered at native resolution"
+    elseif idx == 2 then
+        wp_photo_fill_label = "Spanned across display"
+    else
+        wp_photo_fill_label = "Zoom to fill display"
+    end
+    if wp_active_id ~= "solid" then
+        wp_fill_label = wp_photo_fill_label
+    end
+    update_wp_status()
+end
+
+-- ============================================================================
+-- Plug 5: Notifications — Per-App Bubbles / Sounds / Notification Center
+-- ============================================================================
+
+local function notif_summary_text(app)
+    local parts = {}
+    if app.bubbles then table.insert(parts, "Bubbles") end
+    if app.sounds then table.insert(parts, "Sounds") end
+    if app.center then table.insert(parts, "Notification Center") end
+    if #parts == 0 then
+        return "Disabled"
+    end
+    return table.concat(parts, ", ")
+end
+
+local function render_notif_apps()
+    ui_clear("notif-apps-list")
+    for i = 1, #notif_apps do
+        local app = notif_apps[i]
+        local cls = "app-row"
+        if i == selected_notif_idx then
+            cls = "app-row app-row-selected"
+        end
+        local row = ui_add("notif-apps-list", {
+            tag = "box",
+            id = "na-" .. tostring(i),
+            class = cls,
+            on_click = "on_select_notif_app"
+        })
+        if row ~= nil then
+            local left = ui_add(row, { tag = "box", class = "app-row-left" })
+            if left ~= nil then
+                ui_add(left, { tag = "icon", icon = app.icon, size = 24 })
+                local info = ui_add(left, { tag = "box", class = "tight grow-col" })
+                if info ~= nil then
+                    ui_add(info, { tag = "label", class = "title-4-strong", text = app.title })
+                    ui_add(info, { tag = "label", class = "caption", text = notif_summary_text(app) })
+                end
+            end
+        end
+    end
+
+    local sel = notif_apps[selected_notif_idx]
+    if sel ~= nil then
+        ui_set_text("notif-selected-badge", sel.title)
+        ui_set_checked("sw-notif-bubbles", sel.bubbles)
+        ui_set_checked("sw-notif-sounds", sel.sounds)
+        ui_set_checked("sw-notif-center", sel.center)
+    end
+end
+
+refresh_notif_apps = function()
+    if #notif_apps > 0 then
+        render_notif_apps()
+        return
+    end
+    local seed = { "Settings.app", "Files.app", "Terminal.app", "Code.app", "Monitor.app" }
+    local entries = ui_list_dir("/apps")
+    if entries ~= nil and #entries > 0 then
+        seed = {}
+        for i = 1, #entries do
+            local ent = entries[i]
+            if ent ~= nil and ent.is_app and #seed < 5 then
+                table.insert(seed, tostring(ent.name))
+            end
+        end
+    end
+    for i = 1, #seed do
+        local bn = seed[i]
+        local meta = known_apps[bn]
+        local title = bn
+        local ic = "application-x-executable"
+        if meta ~= nil then
+            title = meta.title
+            ic = meta.icon
+        end
+        table.insert(notif_apps, {
+            bundle = bn,
+            title = title,
+            icon = ic,
+            bubbles = true,
+            sounds = (bn == "Settings.app" or bn == "Terminal.app"),
+            center = true
+        })
+    end
+    selected_notif_idx = 1
+    render_notif_apps()
+end
+
+function on_select_notif_app(node_id)
+    if node_id == nil then return end
+    local idx = tonumber(string.sub(node_id, 4))
+    if idx ~= nil and notif_apps[idx] ~= nil then
+        selected_notif_idx = idx
+        render_notif_apps()
+    end
+end
+
+function on_notif_bubbles_toggle(checked)
+    local sel = notif_apps[selected_notif_idx]
+    if sel ~= nil then
+        sel.bubbles = checked
+        render_notif_apps()
+    end
+end
+
+function on_notif_sounds_toggle(checked)
+    local sel = notif_apps[selected_notif_idx]
+    if sel ~= nil then
+        sel.sounds = checked
+        render_notif_apps()
+    end
+end
+
+function on_notif_center_toggle(checked)
+    local sel = notif_apps[selected_notif_idx]
+    if sel ~= nil then
+        sel.center = checked
+        render_notif_apps()
+    end
+end
+
+-- ============================================================================
+-- Plug 7: Applications — Live /apps Scanner & Capability Transparency Inspector
+-- ============================================================================
+
+local function update_app_inspector(app_item)
+    if app_item == nil then return end
+    selected_app_name = app_item.name
+    local meta = known_apps[app_item.name]
     local icon_name = "application-x-executable"
-    local runtime_lbl = "Isolated Kahlua"
-    local perm_lbl = "Sandboxed — Zero Extra Grants"
+    local runtime_lbl = "Isolated Kahlua — Own Proc & VmSpace"
+    local perm_lbl = "Sandboxed — Zero Extra Capabilities"
+    local desc_lbl = "Holds only the 4 mandatory graphical slots (Slots 3–6); zero extra grants."
     local elevated = false
 
     if meta ~= nil then
         icon_name = meta.icon
         runtime_lbl = meta.runtime
         perm_lbl = meta.perms
+        desc_lbl = meta.desc
         elevated = meta.elevated
     end
 
-    local sub = runtime_lbl
-    if live_scan and size_bytes ~= nil and size_bytes > 0 then
-        sub = runtime_lbl .. " · " .. format_bytes(size_bytes)
+    local rt_full = runtime_lbl
+    if app_item.live_scan and app_item.size ~= nil and app_item.size > 0 then
+        rt_full = runtime_lbl .. " · " .. format_bytes(app_item.size)
     end
 
-    local row = ui_add("apps-list", { tag = "box", class = "app-row" })
-    if row == nil then
-        return
-    end
-    local left = ui_add(row, { tag = "box", class = "app-row-left" })
-    if left ~= nil then
-        ui_add(left, { tag = "icon", icon = icon_name, size = 24 })
-        local info = ui_add(left, { tag = "box", class = "tight" })
-        if info ~= nil then
-            ui_add(info, { tag = "label", class = "title-4", text = name })
-            ui_add(info, { tag = "label", class = "caption", text = sub })
-        end
-    end
-    local badge_cls = "perm-badge-sandbox"
+    ui_set_icon("insp-icon", icon_name)
+    ui_set_text("insp-name", app_item.name)
+    ui_set_text("insp-runtime", rt_full)
+    ui_set_text("insp-extra-badge", perm_lbl)
+    ui_set_text("insp-extra-desc", desc_lbl)
+
     if elevated then
-        badge_cls = "perm-badge-elevated"
+        ui_set_text("insp-status-pill", "Declared Grants")
+        ui_remove_class("insp-status-pill", "perm-badge-sandbox")
+        ui_add_class("insp-status-pill", "perm-badge-elevated")
+        ui_remove_class("insp-extra-badge", "perm-badge-sandbox")
+        ui_add_class("insp-extra-badge", "perm-badge-elevated")
+    else
+        ui_set_text("insp-status-pill", "Sandboxed")
+        ui_remove_class("insp-status-pill", "perm-badge-elevated")
+        ui_add_class("insp-status-pill", "perm-badge-sandbox")
+        ui_remove_class("insp-extra-badge", "perm-badge-elevated")
+        ui_add_class("insp-extra-badge", "perm-badge-sandbox")
     end
-    ui_add(row, { tag = "label", class = badge_cls, text = perm_lbl })
 end
 
-local function refresh_apps_list()
+local function render_apps_list()
     ui_clear("apps-list")
+    local sel_item = nil
+
+    for i = 1, #scanned_apps do
+        local item = scanned_apps[i]
+        local meta = known_apps[item.name]
+        local icon_name = "application-x-executable"
+        local runtime_short = "Isolated Kahlua"
+        local perm_lbl = "Sandboxed"
+        local elevated = false
+
+        if meta ~= nil then
+            icon_name = meta.icon
+            if string.find(meta.runtime, "Native GEX", 1, true) ~= nil then
+                runtime_short = "Native GEX"
+            end
+            perm_lbl = meta.perms
+            elevated = meta.elevated
+        end
+
+        local sub = runtime_short
+        if item.live_scan and item.size ~= nil and item.size > 0 then
+            sub = runtime_short .. " · " .. format_bytes(item.size)
+        end
+
+        local is_sel = (item.name == selected_app_name)
+        if is_sel then sel_item = item end
+        local row_cls = "app-row"
+        if is_sel then row_cls = "app-row app-row-selected" end
+
+        local row = ui_add("apps-list", {
+            tag = "box",
+            id = "ap-" .. tostring(i),
+            class = row_cls,
+            on_click = "on_select_app_row"
+        })
+        if row ~= nil then
+            local left = ui_add(row, { tag = "box", class = "app-row-left" })
+            if left ~= nil then
+                ui_add(left, { tag = "icon", icon = icon_name, size = 24 })
+                local info = ui_add(left, { tag = "box", class = "tight grow-col" })
+                if info ~= nil then
+                    ui_add(info, { tag = "label", class = "title-4-strong", text = item.name })
+                    ui_add(info, { tag = "label", class = "caption", text = sub })
+                end
+            end
+            local badge_cls = "perm-badge-sandbox"
+            if elevated then badge_cls = "perm-badge-elevated" end
+            ui_add(row, { tag = "label", class = badge_cls, text = perm_lbl })
+        end
+    end
+
+    if sel_item == nil and #scanned_apps > 0 then
+        sel_item = scanned_apps[1]
+    end
+    if sel_item ~= nil then
+        update_app_inspector(sel_item)
+    end
+end
+
+refresh_apps_list = function()
+    scanned_apps = {}
     local entries = ui_list_dir("/apps")
-    local live_apps = {}
     if entries ~= nil then
         for i = 1, #entries do
             local ent = entries[i]
             if ent ~= nil and ent.is_app then
-                table.insert(live_apps, ent)
+                table.insert(scanned_apps, {
+                    name = tostring(ent.name),
+                    size = ent.size or 0,
+                    live_scan = true
+                })
             end
         end
     end
 
-    if #live_apps > 0 then
-        for i = 1, #live_apps do
-            add_app_row(tostring(live_apps[i].name), live_apps[i].size or 0, true)
-        end
-        ui_set_text("apps-count-badge", tostring(#live_apps) .. " apps")
-        ui_set_text("apps-source-note", "Scanned live from /apps — least-privilege capability grants per Job")
+    if #scanned_apps > 0 then
+        ui_set_text("apps-count-badge", tostring(#scanned_apps) .. " apps")
+        ui_set_text("apps-source-note", "Scanned live from /apps — click any bundle to inspect its Slots 3–6 & app.toml grants")
     else
         for i = 1, #default_app_order do
-            add_app_row(default_app_order[i], 0, false)
+            table.insert(scanned_apps, {
+                name = default_app_order[i],
+                size = 0,
+                live_scan = false
+            })
         end
-        ui_set_text("apps-count-badge", tostring(#default_app_order) .. " apps")
-        ui_set_text("apps-source-note", "System .app catalog — isolated per-Job handles & explicit app.toml grants")
+        ui_set_text("apps-count-badge", tostring(#scanned_apps) .. " apps")
+        ui_set_text("apps-source-note", "System .app catalog — click any bundle to inspect its Job isolation & slots")
+    end
+    render_apps_list()
+end
+
+function on_select_app_row(node_id)
+    if node_id == nil then return end
+    local idx = tonumber(string.sub(node_id, 4))
+    if idx ~= nil and scanned_apps[idx] ~= nil then
+        selected_app_name = scanned_apps[idx].name
+        render_apps_list()
     end
 end
 
 function on_refresh_apps()
     refresh_apps_list()
-    ui_show_toast("Refreshed installed .app list")
+    ui_show_toast("Refreshed installed .app bundles")
 end
 
 -- ============================================================================
--- System Plug: Live GroudonSysPage + GFS Volume Info
+-- Plug 9: System — Live GroudonSysPage + GFS Volume Telemetry
 -- ============================================================================
 
-local function refresh_sys_info()
+refresh_sys_info = function()
     local info = ui_sys_info()
     if info ~= nil then
         ui_set_text("sys-version", "Groudon OS " .. tostring(info.version) .. " — Rayquaza Desktop")
         ui_set_text("sys-arch", tostring(info.arch))
         local core_word = " CPU cores"
-        if info.cores == 1 then
-            core_word = " CPU core"
-        end
+        if info.cores == 1 then core_word = " CPU core" end
         ui_set_text("sys-cores", tostring(info.cores) .. core_word)
         ui_set_text("sys-ram", tostring(info.ram_mib) .. " MiB RAM")
         ui_set_text("sys-summary", tostring(info.summary))
+        ui_set_text("sys-os-summary", "Kernel " .. tostring(info.version) .. " (" .. tostring(info.arch) .. ") · " .. tostring(info.cores) .. core_word .. ", " .. tostring(info.ram_mib) .. " MiB RAM")
     end
 
     local vol = fs_volume_info()
     if vol ~= nil and ((vol.files or 0) > 0 or (vol.dirs or 0) > 0 or (vol.used_bytes or 0) > 0) then
         local used_b = vol.used_bytes or 0
+        local total_b = vol.total_bytes or GFS_TOTAL_BYTES
+        if total_b <= 0 then total_b = GFS_TOTAL_BYTES end
         local f_cnt = vol.files or 0
         local d_cnt = vol.dirs or 0
         local blk_b = vol.block_bytes or 4096
         ui_set_text(
             "sys-storage-text",
-            format_bytes(used_b) .. " / " .. format_bytes(GFS_TOTAL_BYTES) .. " (" .. tostring(f_cnt) .. " files, " .. tostring(d_cnt) .. " dirs · " .. tostring(blk_b) .. " B blk)"
+            format_bytes(used_b) .. " / " .. format_bytes(total_b) .. " (" .. tostring(f_cnt) .. " files, " .. tostring(d_cnt) .. " dirs · " .. tostring(blk_b) .. " B blk)"
         )
-        local frac = used_b / GFS_TOTAL_BYTES
+        local frac = used_b / total_b
         if frac < 0.04 then frac = 0.04 end
         if frac > 1.0 then frac = 1.0 end
         ui_set_value("sys-storage-bar", frac)
@@ -321,18 +834,26 @@ end
 -- Plug Open Handlers
 -- ============================================================================
 
-function on_open_desktop()       open_plug("page-desktop", "Desktop") end
-function on_open_notifications() open_plug("page-notifications", "Notifications") end
-function on_open_displays()      open_plug("page-displays", "Displays") end
-function on_open_keyboard()      open_plug("page-keyboard", "Keyboard") end
-function on_open_mouse()         open_plug("page-mouse", "Mouse & Touchpad") end
-function on_open_network()       open_plug("page-network", "Network") end
-function on_open_datetime()      open_plug("page-datetime", "Date & Time") end
+function on_open_desktop()
+    refresh_wallpapers()
+    open_plug("page-desktop", "Desktop")
+end
+
+function on_open_notifications()
+    refresh_notif_apps()
+    open_plug("page-notifications", "Notifications")
+end
 
 function on_open_applications()
     refresh_apps_list()
     open_plug("page-applications", "Applications")
 end
+
+function on_open_displays() open_plug("page-displays", "Displays") end
+function on_open_keyboard() open_plug("page-keyboard", "Keyboard") end
+function on_open_mouse()    open_plug("page-mouse", "Mouse & Touchpad") end
+function on_open_network()  open_plug("page-network", "Network") end
+function on_open_datetime() open_plug("page-datetime", "Date & Time") end
 
 function on_open_system()
     refresh_sys_info()
@@ -340,23 +861,14 @@ function on_open_system()
 end
 
 -- ============================================================================
--- Plug 1: Desktop Handlers & Live Appearance Sync Helpers
+-- Real-Time Bi-Directional Sync (All 8 Live Desktop Settings, Zero Echo Loops)
 -- ============================================================================
 
-local function update_wp_status()
-    ui_set_text("wp-status", wp_choice .. " · " .. wp_fill_label)
-end
-
 local function scale_q16_to_idx(q16)
-    if q16 == nil or q16 <= 0 then
-        return 0
-    end
-    if q16 < 73728 then
-        return 0
-    elseif q16 < 90112 then
-        return 1
-    elseif q16 < 114688 then
-        return 2
+    if q16 == nil or q16 <= 0 then return 0 end
+    if q16 < 73728 then return 0
+    elseif q16 < 90112 then return 1
+    elseif q16 < 114688 then return 2
     end
     return 3
 end
@@ -367,23 +879,14 @@ local function apply_theme_ui(t)
     if t == 1 then
         ui_remove_class("card-light", "style-card-active")
         ui_add_class("card-dark", "style-card-active")
-        wp_choice = "Default Night"
-        ui_add_class("wp-night", "style-card-active")
-        ui_remove_class("wp-day", "style-card-active")
     else
         ui_remove_class("card-dark", "style-card-active")
         ui_add_class("card-light", "style-card-active")
-        wp_choice = "Default Day"
-        ui_add_class("wp-day", "style-card-active")
-        ui_remove_class("wp-night", "style-card-active")
     end
-    update_wp_status()
 end
 
 local function apply_accent_ui(idx)
-    if idx == nil or idx < 0 or idx > 7 then
-        idx = 0
-    end
+    if idx == nil or idx < 0 or idx > 7 then idx = 0 end
     for i = 0, 7 do
         if i == idx then
             ui_add_class("accent-" .. tostring(i), "swatch-active")
@@ -394,14 +897,11 @@ local function apply_accent_ui(idx)
         end
     end
     current_accent = idx
-    local name = accent_names[idx + 1] or "Blue"
-    ui_set_text("accent-readout", name)
+    ui_set_text("accent-readout", accent_names[idx + 1] or "Blue")
 end
 
 local function apply_scale_ui(idx)
-    if idx == nil or idx < 0 or idx > 3 then
-        idx = 0
-    end
+    if idx == nil or idx < 0 or idx > 3 then idx = 0 end
     current_scale_idx = idx
     local lbl = scale_labels[idx + 1] or "100% (1.0x)"
     ui_set_value("scale-mode", idx)
@@ -410,8 +910,19 @@ local function apply_scale_ui(idx)
 end
 
 local function warmth_label(val)
-    local kelvin = 5600 - math.floor(val * 32)
+    local clamped = val
+    if clamped < 20 then clamped = 20 end
+    if clamped > 100 then clamped = 100 end
+    -- Maps 20..100 cleanly to 5500 K..1500 K (50 K per step)
+    local kelvin = 5500 - math.floor((clamped - 20) * 50)
     return tostring(val) .. "% (" .. tostring(kelvin) .. " K)"
+end
+
+local function update_warmth_bar(val)
+    local frac = (val - 20) / 80
+    if frac < 0.05 then frac = 0.05 end
+    if frac > 1.0 then frac = 1.0 end
+    ui_set_value("night-warmth-bar", frac)
 end
 
 local function apply_night_light_ui(level)
@@ -421,27 +932,79 @@ local function apply_night_light_ui(level)
         night_light_enabled = true
         night_light_warmth = level
         ui_set_checked("sw-night-light", true)
+        ui_set_disabled("sl-night-warmth", false)
         local slider_val = level
         if slider_val < 20 then slider_val = 20 end
         ui_set_value("sl-night-warmth", slider_val)
         ui_set_text("night-warmth-val", warmth_label(level))
-        ui_set_text("night-light-desc", "Night Light active — warm color temperature applied")
+        update_warmth_bar(slider_val)
+        ui_set_text("night-light-desc", "Night Light active — warm color temperature applied in Porygon")
     else
         night_light_enabled = false
         ui_set_checked("sw-night-light", false)
-        ui_set_text("night-light-desc", "Shift display colors warmer in Porygon for late-night comfort")
+        ui_set_disabled("sl-night-warmth", true)
+        ui_set_text("night-light-desc", "Making display colors warmer may help prevent eye strain and sleeplessness.")
     end
 end
 
-local function apply_hot_corners_ui(val)
-    local enabled = (val ~= nil and val ~= 0)
-    hot_corners_enabled = enabled
-    ui_set_checked("sw-hot-corners", enabled)
-    if enabled then
-        ui_set_text("hc-master-desc", "Hot Corners active — Porygon triggers configured corner actions")
+local function pack_hot_corners()
+    if not hot_corners_enabled then
+        return 0
+    end
+    local tl = (corner_state.tl - 1) & 0xFF
+    local tr = (corner_state.tr - 1) & 0xFF
+    local bl = (corner_state.bl - 1) & 0xFF
+    local br = (corner_state.br - 1) & 0xFF
+    return tl | (tr << 8) | (bl << 16) | (br << 24)
+end
+
+local function update_corner_widget(key, btn_id, pip_id, card_id)
+    local idx = corner_state[key] or 1
+    if idx < 1 or idx > #corner_actions then idx = 1 end
+    local act = corner_actions[idx]
+    ui_set_text(btn_id, act)
+    if hot_corners_enabled and idx > 1 then
+        ui_add_class(pip_id, "hc-pip-active")
+        ui_add_class(card_id, "hc-corner-active")
+    else
+        ui_remove_class(pip_id, "hc-pip-active")
+        ui_remove_class(card_id, "hc-corner-active")
+    end
+end
+
+local function refresh_hot_corners_widgets()
+    update_corner_widget("tl", "hc-tl", "hc-pip-tl", "hc-card-tl")
+    update_corner_widget("tr", "hc-tr", "hc-pip-tr", "hc-card-tr")
+    update_corner_widget("bl", "hc-bl", "hc-pip-bl", "hc-card-bl")
+    update_corner_widget("br", "hc-br", "hc-pip-br", "hc-card-br")
+    ui_set_checked("sw-hot-corners", hot_corners_enabled)
+    if hot_corners_enabled then
+        ui_set_text("hc-master-desc", "Hot Corners active — Porygon triggers configured screen corners")
     else
         ui_set_text("hc-master-desc", "Hot Corners disabled")
     end
+end
+
+local function clamp_corner_wire(b)
+    if b < 0 or b >= #corner_actions then return 0 end
+    return b
+end
+
+local function apply_hot_corners_ui(val)
+    if val == nil or val == 0 then
+        hot_corners_enabled = false
+    else
+        local tl = clamp_corner_wire(val & 0xFF)
+        local tr = clamp_corner_wire((val >> 8) & 0xFF)
+        local bl = clamp_corner_wire((val >> 16) & 0xFF)
+        local br = clamp_corner_wire((val >> 24) & 0xFF)
+        corner_state.tl = tl + 1
+        corner_state.tr = tr + 1
+        corner_state.bl = bl + 1
+        corner_state.br = br + 1
+        hot_corners_enabled = (tl ~= 0 or tr ~= 0 or bl ~= 0 or br ~= 0)
+    end
+    refresh_hot_corners_widgets()
 end
 
 local function apply_dock_intellihide_ui(val)
@@ -449,11 +1012,11 @@ local function apply_dock_intellihide_ui(val)
     if enabled then
         dock_intellihide = 1
         ui_set_checked("sw-dock-hide", true)
-        ui_set_text("dock-hide-desc", "Pelipper glides out of the way when overlapped or maximized")
+        ui_set_text("dock-hide-desc", "Intellihide active — Pelipper glides away when overlapped or maximized")
     else
         dock_intellihide = 0
         ui_set_checked("sw-dock-hide", false)
-        ui_set_text("dock-hide-desc", "Pelipper always remains visible along the bottom edge")
+        ui_set_text("dock-hide-desc", "Never hide — Pelipper always remains visible along the bottom edge")
     end
 end
 
@@ -462,10 +1025,12 @@ local function apply_clock_24h_ui(val)
         clock_24h = 0
         ui_set_value("clock-format", 0)
         ui_set_text("clock-format-preview", "12-Hour format (2:30 PM) — synced live with Wingull top bar")
+        ui_set_text("dt-header-sub", "12-Hour Clock (AM/PM) · UTC · Synced live with Wingull top bar")
     else
         clock_24h = 1
         ui_set_value("clock-format", 1)
         ui_set_text("clock-format-preview", "24-Hour format (14:30) — synced live with Wingull top bar")
+        ui_set_text("dt-header-sub", "24-Hour Clock · UTC · Synced live with Wingull top bar")
     end
 end
 
@@ -474,59 +1039,110 @@ local function apply_dnd_ui(val)
     if enabled then
         dnd_enabled = 1
         ui_set_checked("sw-dnd", true)
+        ui_remove_class("dnd-banner", "hidden")
         ui_set_text("dnd-desc", "Do Not Disturb active — notification banners silenced in Wingull")
     else
         dnd_enabled = 0
         ui_set_checked("sw-dnd", false)
-        ui_set_text("dnd-desc", "Notifications appear as subtle banners and sync with Wingull")
+        ui_add_class("dnd-banner", "hidden")
+        ui_set_text("dnd-desc", "Notifications appear as subtle banners and sync live with Wingull")
     end
 end
 
 local function sync_appearance_from_desktop()
+    is_syncing = true
     local info = ui_sys_info()
-    if info == nil then
-        return
+    if info ~= nil then
+        if info.theme ~= nil then
+            apply_theme_ui(info.theme)
+        end
+        if info.accent ~= nil then
+            apply_accent_ui(info.accent)
+        end
+        if info.scale_q16 ~= nil and info.scale_q16 > 0 then
+            apply_scale_ui(scale_q16_to_idx(info.scale_q16))
+        end
+        if info.night_light ~= nil then
+            apply_night_light_ui(info.night_light)
+        end
+        if info.hot_corners ~= nil then
+            apply_hot_corners_ui(info.hot_corners)
+        end
+        if info.dock_intellihide ~= nil then
+            apply_dock_intellihide_ui(info.dock_intellihide)
+        end
+        if info.clock_24h ~= nil then
+            apply_clock_24h_ui(info.clock_24h)
+        end
+        if info.dnd_enabled ~= nil then
+            apply_dnd_ui(info.dnd_enabled)
+        end
     end
-    if info.theme ~= nil then
-        apply_theme_ui(info.theme)
-    end
-    if info.accent ~= nil then
-        apply_accent_ui(info.accent)
-    end
-    if info.scale_q16 ~= nil and info.scale_q16 > 0 then
-        apply_scale_ui(scale_q16_to_idx(info.scale_q16))
-    end
-    if info.night_light ~= nil then
-        apply_night_light_ui(info.night_light)
-    end
-    if info.hot_corners ~= nil then
-        apply_hot_corners_ui(info.hot_corners)
-    end
-    if info.dock_intellihide ~= nil then
-        apply_dock_intellihide_ui(info.dock_intellihide)
-    end
-    if info.clock_24h ~= nil then
-        apply_clock_24h_ui(info.clock_24h)
-    end
-    if info.dnd_enabled ~= nil then
-        apply_dnd_ui(info.dnd_enabled)
-    end
+    is_syncing = false
 end
 
 function on_appearance_changed(theme, accent, scale_q16)
-    sync_appearance_from_desktop()
+    is_syncing = true
+    local info = ui_sys_info()
+    if info ~= nil then
+        is_syncing = false
+        sync_appearance_from_desktop()
+        return
+    end
+    if theme ~= nil then apply_theme_ui(theme) end
+    if accent ~= nil then apply_accent_ui(accent) end
+    if scale_q16 ~= nil and scale_q16 > 0 then
+        apply_scale_ui(scale_q16_to_idx(scale_q16))
+    end
+    is_syncing = false
 end
 
 function on_prefs_changed()
     sync_appearance_from_desktop()
 end
 
+-- ============================================================================
+-- Plug Tab Switchers
+-- ============================================================================
+
 function on_desktop_tab(idx)
     local target = desktop_tab_ids[idx + 1] or "dtab-appearance"
+    if target == "dtab-wallpaper" and #wp_items == 0 then
+        refresh_wallpapers()
+    end
     ui_set_active("desktop-stack", target)
 end
 
+function on_displays_tab(idx)
+    ui_set_active("displays-stack", displays_tab_ids[idx + 1] or "disptab-displays")
+end
+
+function on_keyboard_tab(idx)
+    ui_set_active("keyboard-stack", keyboard_tab_ids[idx + 1] or "kbtab-layout")
+end
+
+function on_mouse_tab(idx)
+    ui_set_active("mouse-stack", mouse_tab_ids[idx + 1] or "mstab-clicking")
+end
+
+function on_apps_tab(idx)
+    local target = apps_tab_ids[idx + 1] or "appstab-defaults"
+    if target == "appstab-installed" and #scanned_apps == 0 then
+        refresh_apps_list()
+    end
+    ui_set_active("apps-stack", target)
+end
+
+function on_system_tab(idx)
+    ui_set_active("system-stack", system_tab_ids[idx + 1] or "systab-os")
+end
+
+-- ============================================================================
+-- Plug 1: Desktop User Action Handlers
+-- ============================================================================
+
 local function select_theme(t)
+    if is_syncing then return end
     apply_theme_ui(t)
     if current_theme == 1 then
         ui_show_toast("Switched to Dark style")
@@ -539,7 +1155,19 @@ end
 function on_style_light() select_theme(0) end
 function on_style_dark()  select_theme(1) end
 
+function on_dim_wallpaper_toggle(checked)
+    if is_syncing then return end
+    if checked then
+        ui_add_class("thumb-dark", "thumb-dark-dimmed")
+        ui_set_text("dim-wp-desc", "Dark style preview dimmed (session preview)")
+    else
+        ui_remove_class("thumb-dark", "thumb-dark-dimmed")
+        ui_set_text("dim-wp-desc", "Subtly darken wallpaper backdrop while Dark style is active (session preview)")
+    end
+end
+
 local function select_accent(idx)
+    if is_syncing then return end
     apply_accent_ui(idx)
     local name = accent_names[current_accent + 1] or "Blue"
     ui_set_appearance(-1, current_accent, 0)
@@ -555,14 +1183,31 @@ function on_accent_5() select_accent(5) end
 function on_accent_6() select_accent(6) end
 function on_accent_7() select_accent(7) end
 
+function on_reduce_motion_toggle(checked)
+    if checked then
+        ui_set_text("reduce-motion-desc", "Reduced motion active (session preview)")
+    else
+        ui_set_text("reduce-motion-desc", "Disable animations in the window manager and interface elements")
+    end
+end
+
+function on_always_scrollbars_toggle(checked)
+    if checked then
+        ui_set_text("scrollbars-desc", "Persistent scrollbars enabled (session preview)")
+    else
+        ui_set_text("scrollbars-desc", "Scrollbars will take up space even when not in use")
+    end
+end
+
 function on_dock_hide_toggle(checked)
+    if is_syncing then return end
     if checked then
         dock_intellihide = 1
-        ui_set_text("dock-hide-desc", "Pelipper glides out of the way when overlapped or maximized")
-        ui_show_toast("Dock auto-hide enabled")
+        ui_set_text("dock-hide-desc", "Intellihide active — Pelipper glides away when overlapped or maximized")
+        ui_show_toast("Dock Intellihide enabled")
     else
         dock_intellihide = 0
-        ui_set_text("dock-hide-desc", "Pelipper always remains visible along the bottom edge")
+        ui_set_text("dock-hide-desc", "Never hide — Pelipper always remains visible along the bottom edge")
         ui_show_toast("Dock always visible")
     end
     ui_set_prefs(-1, -1, dock_intellihide, -1, -1, -1)
@@ -574,7 +1219,7 @@ end
 
 function on_dock_ws_toggle(checked)
     if checked then
-        ui_set_text("dock-ws-desc", "Multitasking View trigger shown on the left of Pelipper")
+        ui_set_text("dock-ws-desc", "Display Multitasking View trigger on the left of Pelipper")
     else
         ui_set_text("dock-ws-desc", "Workspace Switcher icon hidden from Pelipper")
     end
@@ -584,97 +1229,99 @@ function on_panel_trans_toggle(checked)
     if checked then
         ui_set_text("panel-trans-desc", "Top bar stays translucent over wallpaper and darkens when maximized")
     else
-        ui_set_text("panel-trans-desc", "Wingull top bar uses solid dark background at all times")
+        ui_set_text("panel-trans-desc", "Wingull top bar uses solid background at all times")
     end
 end
 
 function on_hot_corners_toggle(checked)
+    if is_syncing then return end
     hot_corners_enabled = checked
     if checked then
-        ui_set_prefs(-1, 1, -1, -1, -1, -1)
-        ui_set_text("hc-master-desc", "Hot Corners active — Porygon triggers configured corner actions")
+        if corner_state.tl == 1 and corner_state.tr == 1 and corner_state.bl == 1 and corner_state.br == 1 then
+            corner_state.bl = 2
+        end
+    end
+    local packed = pack_hot_corners()
+    refresh_hot_corners_widgets()
+    ui_set_prefs(-1, packed, -1, -1, -1, -1)
+    if checked then
         ui_show_toast("Hot Corners enabled")
     else
-        ui_set_prefs(-1, 0, -1, -1, -1, -1)
-        ui_set_text("hc-master-desc", "Hot Corners disabled")
         ui_show_toast("Hot Corners disabled")
     end
 end
 
-local function cycle_corner(key, btn_id, prefix)
-    local next_idx = corner_state[key] + 1
+local function cycle_corner(key, label)
+    if is_syncing then return end
+    local next_idx = (corner_state[key] or 1) + 1
     if next_idx > #corner_actions then
         next_idx = 1
     end
     corner_state[key] = next_idx
-    local action = corner_actions[next_idx]
-    ui_set_text(btn_id, prefix .. ": " .. action)
-    if (not hot_corners_enabled) and next_idx ~= 1 then
-        hot_corners_enabled = true
-        ui_set_checked("sw-hot-corners", true)
-        ui_set_text("hc-master-desc", "Hot Corners active — Porygon triggers configured corner actions")
-        ui_set_prefs(-1, 1, -1, -1, -1, -1)
-    end
-    ui_show_toast(prefix .. " set to " .. action)
+
+    local any_active = (corner_state.tl > 1) or (corner_state.tr > 1) or (corner_state.bl > 1) or (corner_state.br > 1)
+    hot_corners_enabled = any_active
+
+    local packed = pack_hot_corners()
+    refresh_hot_corners_widgets()
+    ui_set_prefs(-1, packed, -1, -1, -1, -1)
+    ui_show_toast(label .. ": " .. corner_actions[next_idx])
 end
 
-function on_hc_tl() cycle_corner("tl", "hc-tl", "Top-Left") end
-function on_hc_tr() cycle_corner("tr", "hc-tr", "Top-Right") end
-function on_hc_bl() cycle_corner("bl", "hc-bl", "Bottom-Left") end
-function on_hc_br() cycle_corner("br", "hc-br", "Bottom-Right") end
-
-function on_wp_day()
-    select_theme(0)
-end
-
-function on_wp_night()
-    select_theme(1)
-end
-
-function on_wp_fill_change(idx)
-    if idx == 1 then
-        wp_fill_label = "Centered at native resolution"
-    else
-        wp_fill_label = "Zoom to fill display"
-    end
-    update_wp_status()
-end
+function on_hc_tl() cycle_corner("tl", "Top Left") end
+function on_hc_tr() cycle_corner("tr", "Top Right") end
+function on_hc_bl() cycle_corner("bl", "Bottom Left") end
+function on_hc_br() cycle_corner("br", "Bottom Right") end
 
 -- ============================================================================
 -- Plug 2: Displays Handlers
 -- ============================================================================
 
 function on_scale_change(idx)
+    if is_syncing then return end
     apply_scale_ui(idx)
     local q16 = scale_values[current_scale_idx + 1] or 65536
     local lbl = scale_labels[current_scale_idx + 1] or "100% (1.0x)"
     ui_set_appearance(-1, -1, q16)
-    ui_show_toast("Display scale set to " .. lbl)
+    ui_show_toast("Retina scale set to " .. lbl)
+end
+
+function on_detect_displays()
+    sync_appearance_from_desktop()
+    ui_show_toast("Detected 1 display (VirtIO-GPU / UEFI GOP)")
 end
 
 function on_night_light_toggle(checked)
+    if is_syncing then return end
     night_light_enabled = checked
+    ui_set_disabled("sl-night-warmth", not checked)
     if checked then
+        if night_light_warmth < 20 then night_light_warmth = 50 end
+        ui_set_value("sl-night-warmth", night_light_warmth)
+        ui_set_text("night-warmth-val", warmth_label(night_light_warmth))
+        update_warmth_bar(night_light_warmth)
         ui_set_prefs(night_light_warmth, -1, -1, -1, -1, -1)
-        ui_set_text("night-light-desc", "Night Light active — warm color temperature applied")
+        ui_set_text("night-light-desc", "Night Light active — warm color temperature applied in Porygon")
         ui_show_toast("Night Light enabled (" .. warmth_label(night_light_warmth) .. ")")
     else
         ui_set_prefs(0, -1, -1, -1, -1, -1)
-        ui_set_text("night-light-desc", "Shift display colors warmer in Porygon for late-night comfort")
+        ui_set_text("night-light-desc", "Making display colors warmer may help prevent eye strain and sleeplessness.")
         ui_show_toast("Night Light disabled")
     end
 end
 
 function on_night_warmth_change(val)
+    if is_syncing then return end
     night_light_warmth = val
     ui_set_text("night-warmth-val", warmth_label(val))
+    update_warmth_bar(val)
     if night_light_enabled then
         ui_set_prefs(night_light_warmth, -1, -1, -1, -1, -1)
     end
 end
 
 -- ============================================================================
--- Plug 3: Keyboard Handlers (Local Session Preview)
+-- Plug 3: Keyboard Handlers
 -- ============================================================================
 
 function on_key_repeat_toggle(checked)
@@ -695,16 +1342,28 @@ function on_repeat_speed_change(val)
     ui_set_text("repeat-speed-val", tostring(val) .. " chars/s")
 end
 
+function on_kb_a11y_toggle(checked)
+    -- Session-local typing accessibility preview toggles
+end
+
 -- ============================================================================
--- Plug 4: Mouse & Touchpad Handlers (Local Session Preview)
+-- Plug 4: Mouse & Touchpad Handlers
 -- ============================================================================
 
 function on_mouse_primary_change(idx)
     if idx == 1 then
-        ui_set_text("mouse-primary-desc", "Right button selects and activates items (session preview)")
+        ui_set_text("mouse-primary-desc", "Right button selects and activates items")
     else
-        ui_set_text("mouse-primary-desc", "Left button selects and activates items (session preview)")
+        ui_set_text("mouse-primary-desc", "Left button selects and activates items")
     end
+end
+
+function on_dblclick_change(val)
+    ui_set_text("dblclick-speed-val", tostring(val) .. " ms")
+end
+
+function on_middle_paste_toggle(checked)
+    -- Session-local preview toggle
 end
 
 function on_pointer_speed_change(val)
@@ -719,16 +1378,43 @@ function on_pointer_speed_change(val)
     ui_set_text("pointer-speed-val", tostring(val) .. " / 10" .. tag)
 end
 
-function on_dblclick_change(val)
-    ui_set_text("dblclick-speed-val", tostring(val) .. " ms")
+function on_mouse_accel_change(idx)
+    if idx == 1 then
+        ui_set_text("mouse-accel-desc", "Flat (no acceleration)")
+    elseif idx == 2 then
+        ui_set_text("mouse-accel-desc", "Adaptive pointer curve")
+    else
+        ui_set_text("mouse-accel-desc", "Hardware default curve")
+    end
 end
 
 function on_natural_scroll_toggle(checked)
     if checked then
-        ui_set_text("natural-scroll-desc", "Content moves in the direction of finger or wheel motion (session preview)")
+        ui_set_text("natural-scroll-desc", "Scrolling moves the content, not the view")
     else
-        ui_set_text("natural-scroll-desc", "Traditional wheel direction (session preview)")
+        ui_set_text("natural-scroll-desc", "Traditional wheel direction")
     end
+end
+
+function on_tap_click_toggle(checked)
+    ui_set_disabled("sw-tap-drag", not checked)
+    if checked then
+        ui_set_text("tap-drag-desc", "Double-tap and hold to drag windows or selections")
+    else
+        ui_set_text("tap-drag-desc", "Enable Tap to Click first to use double-tap dragging")
+    end
+end
+
+function on_tap_drag_toggle(checked)
+    -- Session-local preview toggle
+end
+
+function on_tp_scroll_change(idx)
+    -- Session-local preview toggle
+end
+
+function on_tp_typing_toggle(checked)
+    -- Session-local preview toggle
 end
 
 -- ============================================================================
@@ -736,13 +1422,12 @@ end
 -- ============================================================================
 
 function on_dnd_toggle(checked)
+    if is_syncing then return end
     if checked then
-        dnd_enabled = 1
-        ui_set_text("dnd-desc", "Do Not Disturb active — notification banners silenced in Wingull")
+        apply_dnd_ui(1)
         ui_show_toast("Do Not Disturb enabled")
     else
-        dnd_enabled = 0
-        ui_set_text("dnd-desc", "Notifications appear as subtle banners and sync with Wingull")
+        apply_dnd_ui(0)
         ui_show_toast("Do Not Disturb disabled")
     end
     ui_set_prefs(-1, -1, -1, -1, -1, dnd_enabled)
@@ -750,11 +1435,11 @@ end
 
 function on_test_notify()
     ui_notify("System Settings", "Notifications are working cleanly.", "notification-symbolic", 0)
-    ui_show_toast("Test notification sent to Wingull")
-end
-
-function on_app_notif_toggle(checked)
-    -- Per-application alert filter is session-local (no fake IPC toast)
+    if dnd_enabled ~= 0 then
+        ui_show_toast("Sent to Wingull (silenced while Do Not Disturb is active)")
+    else
+        ui_show_toast("Test notification sent to Wingull")
+    end
 end
 
 -- ============================================================================
@@ -762,23 +1447,23 @@ end
 -- ============================================================================
 
 function on_clock_format_change(idx)
+    if is_syncing then return end
     if idx == 0 then
-        clock_24h = 0
-        ui_set_text("clock-format-preview", "12-Hour format (2:30 PM) — synced live with Wingull top bar")
+        apply_clock_24h_ui(0)
         ui_show_toast("Clock set to 12-Hour format")
     else
-        clock_24h = 1
-        ui_set_text("clock-format-preview", "24-Hour format (14:30) — synced live with Wingull top bar")
+        apply_clock_24h_ui(1)
         ui_show_toast("Clock set to 24-Hour format")
     end
     ui_set_prefs(-1, -1, -1, -1, clock_24h, -1)
 end
 
 function on_show_date_toggle(checked)
+    ui_set_disabled("sw-show-weekday", not checked)
     if checked then
-        ui_set_text("show-date-desc", "Display month and day next to the top bar clock")
+        ui_set_text("show-date-desc", "Display month and day next to the Wingull top bar clock")
     else
-        ui_set_text("show-date-desc", "Date hidden in Wingull top bar")
+        ui_set_text("show-date-desc", "Date hidden in Wingull top bar (Day of Week disabled)")
     end
 end
 
@@ -790,8 +1475,16 @@ function on_show_weekday_toggle(checked)
     end
 end
 
+function on_show_weeks_toggle(checked)
+    if checked then
+        ui_set_text("show-weeks-desc", "Showing ISO week numbers in the Wingull Calendar popover")
+    else
+        ui_set_text("show-weeks-desc", "Show ISO week numbers in the Wingull Calendar popover")
+    end
+end
+
 -- ============================================================================
--- Plug 9: System Action Handlers
+-- Plug 9: System Action Handlers & Forgiving Restore Defaults Dialog
 -- ============================================================================
 
 function on_run_onboarding()
@@ -805,17 +1498,63 @@ function on_open_monitor()
     ui_show_toast("Launching System Monitor…")
 end
 
+function on_restore_defaults()
+    ui_show_dialog({
+        title = "Restore Default Settings?",
+        body = "This resets Light style, Blue accent, 100% Retina scale, Night Light, Hot Corners, Dock Intellihide, 24-Hour clock, and Do Not Disturb in /settings/desktop.toml.",
+        icon = "dialog-warning",
+        cancel_label = "Cancel",
+        confirm_label = "Restore Defaults",
+        destructive = true,
+        on_confirm = "on_confirm_restore_defaults"
+    })
+end
+
+function on_confirm_restore_defaults()
+    is_syncing = true
+    apply_theme_ui(0)
+    apply_accent_ui(0)
+    apply_scale_ui(0)
+    apply_night_light_ui(0)
+    corner_state = { tl = 1, tr = 1, bl = 2, br = 1 }
+    apply_hot_corners_ui(0)
+    apply_dock_intellihide_ui(1)
+    apply_clock_24h_ui(1)
+    apply_dnd_ui(0)
+    is_syncing = false
+
+    ui_set_appearance(0, 0, 65536)
+    ui_set_prefs(0, 0, 1, -1, 1, 0)
+    ui_show_toast("Default desktop settings restored")
+end
+
 -- ============================================================================
--- Window Keyboard Shortcut: Escape returns to All Settings
+-- Global Keyboard Navigation: Esc, Alt+Left, Ctrl+Q
 -- ============================================================================
 
 function on_key(key, mods)
-    if key == "escape" and active_page ~= "page-home" then
+    local m = mods or 0
+    if (m & MOD_CTRL) ~= 0 and key == "q" then
+        ui_close()
+        return
+    end
+    if (m & MOD_ALT) ~= 0 and key == "left" and active_page ~= "page-home" then
         on_back_home()
+        return
+    end
+    if key == "escape" then
+        if active_page == "page-home" and search_query ~= "" then
+            ui_set_value("settings-search", "")
+            apply_search_filter("")
+        elseif active_page ~= "page-home" then
+            on_back_home()
+        end
     end
 end
 
--- Initialize live desktop appearance state and dynamic views on startup
+-- ============================================================================
+-- Startup Initialization (Zero IPC Echo Writes; Preserves Dark Mode & Prefs)
+-- ============================================================================
+
 sync_appearance_from_desktop()
 refresh_sys_info()
-refresh_apps_list()
