@@ -34,37 +34,65 @@
     margin: 4pt 0pt 0pt 2pt;
 }
 
-.plug-tile {
+button.plug-tile {
     display: flex;
     direction: row;
     align: center;
     justify: start;
-    padding: 12pt;
-    gap: 12pt;
-    min-height: 76pt;
-    background: @view-bg;
-    border: 1pt @border-subtle;
-    border-radius: 6pt;
-    inner-highlight: 1pt @inner-highlight;
-    shadow: 0pt 1pt 2pt @shadow-subtle;
+    padding: 10pt;
+    gap: 10pt;
+    min-height: 68pt;
+    background: transparent;
+    border: none;
+    border-radius: 8pt;
+    inner-highlight: none;
+    shadow: none;
+    font-weight: regular;
 }
 
-.plug-tile:hover {
+button.plug-tile:hover {
+    background: @hover-tint;
+    border: none;
+    inner-highlight: none;
+    shadow: none;
+}
+
+button.plug-tile:active {
+    background: @active-tint;
+    border: none;
+    inner-highlight: none;
+    shadow: none;
+}
+
+button.plug-tile:focus {
+    background: @hover-tint;
     border: 1pt @accent-border;
+    inner-highlight: none;
+    shadow: none;
 }
 
 .plug-text {
     display: flex;
     direction: column;
-    align: start;
+    align: stretch;
     gap: 2pt;
     grow: 1;
+    shrink: 1;
+    overflow: clip;
 }
 
 .plug-title {
-    font-size: 14pt;
-    font-weight: semibold;
+    font-size: 13pt;
+    font-weight: bold;
     color: @text-primary;
+    text-overflow: ellipsis;
+}
+
+.plug-sub {
+    font-size: 11pt;
+    font-weight: regular;
+    color: @text-secondary;
+    text-overflow: ellipsis;
 }
 
 .search-empty {
@@ -72,6 +100,10 @@
     justify: center;
     padding: 24pt 18pt;
     gap: 8pt;
+}
+
+.search-empty > .caption {
+    text-overflow: wrap;
 }
 
 /* ---- Desktop Plug Tabs, Style Cards & Aqua Swatches ---- */
@@ -415,16 +447,28 @@
     color: @text-primary;
 }
 
-/* ---- Network & Applications Badges ---- */
+/* ---- Network, Preview & Applications Badges ---- */
+
+.preview-pill {
+    padding: 1pt 7pt;
+    border-radius: 9pt;
+    background: @sidebar-bg;
+    color: @text-secondary;
+    border: 1pt @border-subtle;
+    font-size: 10pt;
+    font-weight: semibold;
+    shrink: 0;
+}
 
 .status-pill-ok {
     padding: 3pt 10pt;
     border-radius: 10pt;
-    background: rgba(104, 183, 35, 0.18);
-    color: #3A7A12;
-    border: 1pt rgba(104, 183, 35, 0.45);
+    background: #2E7D1F;
+    color: #FFFFFF;
+    border: 1pt #206B00;
     font-size: 11pt;
     font-weight: semibold;
+    shrink: 0;
 }
 
 .apps-list {
@@ -456,11 +500,12 @@
 .perm-badge-sandbox {
     padding: 2pt 8pt;
     border-radius: 10pt;
-    background: rgba(104, 183, 35, 0.16);
-    color: #3A7A12;
-    border: 1pt rgba(104, 183, 35, 0.40);
+    background: #2E7D1F;
+    color: #FFFFFF;
+    border: 1pt #206B00;
     font-size: 11pt;
     font-weight: semibold;
+    shrink: 0;
 }
 
 .perm-badge-elevated {
@@ -471,4 +516,5 @@
     border: 1pt @accent-border;
     font-size: 11pt;
     font-weight: semibold;
+    shrink: 0;
 }

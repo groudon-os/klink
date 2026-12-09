@@ -81,15 +81,15 @@ local search_plugs = {
 
 -- Known metadata for built-in system .app bundles (capability transparency inspector)
 local known_apps = {
-    ["Settings.app"]   = { icon = "preferences-system",       runtime = "Isolated Kahlua", perms = "system_settings, storage_folder", elevated = true },
-    ["Files.app"]      = { icon = "system-file-manager",      runtime = "Isolated Kahlua", perms = "storage_folder",                  elevated = true },
-    ["Terminal.app"]   = { icon = "utilities-terminal",       runtime = "Native GEX",      perms = "console_stream",                  elevated = true },
-    ["Code.app"]       = { icon = "accessories-text-editor",  runtime = "Native GEX",      perms = "storage_folder",                  elevated = true },
-    ["Onboarding.app"] = { icon = "system-software-install",  runtime = "Isolated Kahlua", perms = "system_settings",                 elevated = true },
-    ["Showcase.app"]   = { icon = "application-x-executable", runtime = "Isolated Kahlua", perms = "Sandboxed — Zero Extra Grants",   elevated = false },
-    ["Calculator.app"] = { icon = "accessories-calculator",   runtime = "Isolated Kahlua", perms = "Sandboxed — Zero Extra Grants",   elevated = false },
-    ["Monitor.app"]    = { icon = "computer",                 runtime = "Isolated Kahlua", perms = "Sandboxed — Zero Extra Grants",   elevated = false },
-    ["Viewer.app"]     = { icon = "multimedia-photo-viewer",  runtime = "Isolated Kahlua", perms = "storage_folder",                  elevated = true }
+    ["Settings.app"]    = { icon = "preferences-system",       runtime = "Isolated Kahlua", perms = "system_settings, storage_folder", elevated = true },
+    ["Files.app"]       = { icon = "system-file-manager",      runtime = "Isolated Kahlua", perms = "storage_folder, system_settings", elevated = true },
+    ["Terminal.app"]    = { icon = "utilities-terminal",       runtime = "Native GEX",      perms = "console_stream",                  elevated = true },
+    ["Code.app"]        = { icon = "accessories-text-editor",  runtime = "Native GEX",      perms = "storage_folder",                  elevated = true },
+    ["Onboarding.app"]  = { icon = "system-software-install",  runtime = "Isolated Kahlua", perms = "system_settings",                 elevated = true },
+    ["Showcase.app"]    = { icon = "applications-development", runtime = "Isolated Kahlua", perms = "Sandboxed — Zero Extra Grants",   elevated = false },
+    ["Calculator.app"]  = { icon = "accessories-calculator",   runtime = "Isolated Kahlua", perms = "Sandboxed — Zero Extra Grants",   elevated = false },
+    ["Monitor.app"]     = { icon = "utilities-system-monitor", runtime = "Isolated Kahlua", perms = "system_settings, storage_folder", elevated = true },
+    ["ImageViewer.app"] = { icon = "multimedia-photo-viewer",  runtime = "Isolated Kahlua", perms = "storage_folder",                  elevated = true }
 }
 
 local default_app_order = {
@@ -101,8 +101,10 @@ local default_app_order = {
     "Onboarding.app",
     "Calculator.app",
     "Monitor.app",
-    "Viewer.app"
+    "ImageViewer.app"
 }
+
+local GFS_TOTAL_BYTES = 4096 * 4096
 
 local function format_bytes(bytes)
     if bytes == nil or bytes <= 0 then
@@ -303,14 +305,14 @@ local function refresh_sys_info()
         local blk_b = vol.block_bytes or 4096
         ui_set_text(
             "sys-storage-text",
-            format_bytes(used_b) .. " used (" .. tostring(f_cnt) .. " files, " .. tostring(d_cnt) .. " dirs · " .. tostring(blk_b) .. " B blk)"
+            format_bytes(used_b) .. " / " .. format_bytes(GFS_TOTAL_BYTES) .. " (" .. tostring(f_cnt) .. " files, " .. tostring(d_cnt) .. " dirs · " .. tostring(blk_b) .. " B blk)"
         )
-        local frac = used_b / 67108864.0
+        local frac = used_b / GFS_TOTAL_BYTES
         if frac < 0.04 then frac = 0.04 end
         if frac > 1.0 then frac = 1.0 end
         ui_set_value("sys-storage-bar", frac)
     else
-        ui_set_text("sys-storage-text", "Groudon HD — GFS Copy-on-Write (4 KiB blocks)")
+        ui_set_text("sys-storage-text", "Groudon HD — 16.0 MiB GFS CoW (4 KiB blocks)")
         ui_set_value("sys-storage-bar", 0.18)
     end
 end
@@ -338,8 +340,90 @@ function on_open_system()
 end
 
 -- ============================================================================
--- Plug 1: Desktop Handlers
+-- Plug 1: Desktop Handlers & Live Appearance Sync Helpers
 -- ============================================================================
+
+local function update_wp_status()
+    ui_set_text("wp-status", wp_choice .. " · " .. wp_fill_label)
+end
+
+local function scale_q16_to_idx(q16)
+    if q16 == nil or q16 <= 0 then
+        return 0
+    end
+    if q16 < 73728 then
+        return 0
+    elseif q16 < 90112 then
+        return 1
+    elseif q16 < 114688 then
+        return 2
+    end
+    return 3
+end
+
+local function apply_theme_ui(t)
+    if t ~= 1 then t = 0 end
+    current_theme = t
+    if t == 1 then
+        ui_remove_class("card-light", "style-card-active")
+        ui_add_class("card-dark", "style-card-active")
+        wp_choice = "Default Night"
+        ui_add_class("wp-night", "style-card-active")
+        ui_remove_class("wp-day", "style-card-active")
+    else
+        ui_remove_class("card-dark", "style-card-active")
+        ui_add_class("card-light", "style-card-active")
+        wp_choice = "Default Day"
+        ui_add_class("wp-day", "style-card-active")
+        ui_remove_class("wp-night", "style-card-active")
+    end
+    update_wp_status()
+end
+
+local function apply_accent_ui(idx)
+    if idx == nil or idx < 0 or idx > 7 then
+        idx = 0
+    end
+    for i = 0, 7 do
+        if i == idx then
+            ui_add_class("accent-" .. tostring(i), "swatch-active")
+            ui_remove_class("accent-dot-" .. tostring(i), "hidden")
+        else
+            ui_remove_class("accent-" .. tostring(i), "swatch-active")
+            ui_add_class("accent-dot-" .. tostring(i), "hidden")
+        end
+    end
+    current_accent = idx
+    local name = accent_names[idx + 1] or "Blue"
+    ui_set_text("accent-readout", name)
+end
+
+local function apply_scale_ui(idx)
+    if idx == nil or idx < 0 or idx > 3 then
+        idx = 0
+    end
+    current_scale_idx = idx
+    local lbl = scale_labels[idx + 1] or "100% (1.0x)"
+    ui_set_value("scale-mode", idx)
+    ui_set_text("scale-readout", lbl)
+    ui_set_text("disp-monitor-scale", "Scale " .. lbl .. " · Porygon Pure-CSD 12-bit Linear-Light")
+end
+
+local function sync_appearance_from_desktop()
+    local info = ui_sys_info()
+    if info == nil then
+        return
+    end
+    if info.theme ~= nil then
+        apply_theme_ui(info.theme)
+    end
+    if info.accent ~= nil then
+        apply_accent_ui(info.accent)
+    end
+    if info.scale_q16 ~= nil and info.scale_q16 > 0 then
+        apply_scale_ui(scale_q16_to_idx(info.scale_q16))
+    end
+end
 
 function on_desktop_tab(idx)
     local target = desktop_tab_ids[idx + 1] or "dtab-appearance"
@@ -347,31 +431,22 @@ function on_desktop_tab(idx)
 end
 
 local function select_theme(t)
-    current_theme = t
-    if t == 1 then
-        ui_remove_class("card-light", "style-card-active")
-        ui_add_class("card-dark", "style-card-active")
+    apply_theme_ui(t)
+    if current_theme == 1 then
         ui_show_toast("Switched to Dark style")
     else
-        ui_remove_class("card-dark", "style-card-active")
-        ui_add_class("card-light", "style-card-active")
         ui_show_toast("Switched to Light style")
     end
-    ui_set_appearance(t, -1, 0)
+    ui_set_appearance(current_theme, -1, 0)
 end
 
 function on_style_light() select_theme(0) end
 function on_style_dark()  select_theme(1) end
 
 local function select_accent(idx)
-    ui_remove_class("accent-" .. tostring(current_accent), "swatch-active")
-    ui_add_class("accent-dot-" .. tostring(current_accent), "hidden")
-    current_accent = idx
-    ui_add_class("accent-" .. tostring(current_accent), "swatch-active")
-    ui_remove_class("accent-dot-" .. tostring(current_accent), "hidden")
-    local name = accent_names[idx + 1] or "Blue"
-    ui_set_text("accent-readout", name)
-    ui_set_appearance(-1, idx, 0)
+    apply_accent_ui(idx)
+    local name = accent_names[current_accent + 1] or "Blue"
+    ui_set_appearance(-1, current_accent, 0)
     ui_show_toast("Accent color: " .. name)
 end
 
@@ -452,23 +527,11 @@ function on_hc_tr() cycle_corner("tr", "hc-tr", "Top-Right") end
 function on_hc_bl() cycle_corner("bl", "hc-bl", "Bottom-Left") end
 function on_hc_br() cycle_corner("br", "hc-br", "Bottom-Right") end
 
-local function update_wp_status()
-    ui_set_text("wp-status", wp_choice .. " · " .. wp_fill_label)
-end
-
 function on_wp_day()
-    wp_choice = "Default Day"
-    ui_add_class("wp-day", "style-card-active")
-    ui_remove_class("wp-night", "style-card-active")
-    update_wp_status()
     select_theme(0)
 end
 
 function on_wp_night()
-    wp_choice = "Default Night"
-    ui_add_class("wp-night", "style-card-active")
-    ui_remove_class("wp-day", "style-card-active")
-    update_wp_status()
     select_theme(1)
 end
 
@@ -486,11 +549,9 @@ end
 -- ============================================================================
 
 function on_scale_change(idx)
-    current_scale_idx = idx
-    local q16 = scale_values[idx + 1] or 65536
-    local lbl = scale_labels[idx + 1] or "100% (1.0x)"
-    ui_set_text("scale-readout", lbl)
-    ui_set_text("disp-monitor-scale", "Scale " .. lbl .. " · Porygon Pure-CSD 12-bit Linear-Light")
+    apply_scale_ui(idx)
+    local q16 = scale_values[current_scale_idx + 1] or 65536
+    local lbl = scale_labels[current_scale_idx + 1] or "100% (1.0x)"
     ui_set_appearance(-1, -1, q16)
     ui_show_toast("Display scale set to " .. lbl)
 end
@@ -522,16 +583,16 @@ function on_night_warmth_change(val)
 end
 
 -- ============================================================================
--- Plug 3: Keyboard Handlers
+-- Plug 3: Keyboard Handlers (Local Session Preview)
 -- ============================================================================
 
 function on_key_repeat_toggle(checked)
     ui_set_disabled("sl-repeat-delay", not checked)
     ui_set_disabled("sl-repeat-speed", not checked)
     if checked then
-        ui_set_text("kb-repeat-desc", "Repeat characters while a key is held down")
+        ui_set_text("kb-repeat-desc", "Repeat characters while a key is held down (session preview)")
     else
-        ui_set_text("kb-repeat-desc", "Key repeat disabled")
+        ui_set_text("kb-repeat-desc", "Key repeat disabled (session preview)")
     end
 end
 
@@ -544,16 +605,14 @@ function on_repeat_speed_change(val)
 end
 
 -- ============================================================================
--- Plug 4: Mouse & Touchpad Handlers
+-- Plug 4: Mouse & Touchpad Handlers (Local Session Preview)
 -- ============================================================================
 
 function on_mouse_primary_change(idx)
     if idx == 1 then
-        ui_set_text("mouse-primary-desc", "Right button selects and activates items (left-handed)")
-        ui_show_toast("Primary mouse button set to Right")
+        ui_set_text("mouse-primary-desc", "Right button selects and activates items (session preview)")
     else
-        ui_set_text("mouse-primary-desc", "Left button selects and activates items")
-        ui_show_toast("Primary mouse button set to Left")
+        ui_set_text("mouse-primary-desc", "Left button selects and activates items (session preview)")
     end
 end
 
@@ -575,9 +634,9 @@ end
 
 function on_natural_scroll_toggle(checked)
     if checked then
-        ui_set_text("natural-scroll-desc", "Content moves in the direction of finger or wheel motion")
+        ui_set_text("natural-scroll-desc", "Content moves in the direction of finger or wheel motion (session preview)")
     else
-        ui_set_text("natural-scroll-desc", "Traditional wheel direction (scroll down moves viewport down)")
+        ui_set_text("natural-scroll-desc", "Traditional wheel direction (session preview)")
     end
 end
 
@@ -604,11 +663,7 @@ function on_test_notify()
 end
 
 function on_app_notif_toggle(checked)
-    if checked then
-        ui_show_toast("Application alerts enabled")
-    else
-        ui_show_toast("Application alerts muted")
-    end
+    -- Per-application alert filter is session-local (no fake IPC toast)
 end
 
 -- ============================================================================
@@ -669,6 +724,7 @@ function on_key(key, mods)
     end
 end
 
--- Initialize dynamic views on startup
+-- Initialize live desktop appearance state and dynamic views on startup
+sync_appearance_from_desktop()
 refresh_sys_info()
 refresh_apps_list()

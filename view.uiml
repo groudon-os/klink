@@ -25,21 +25,21 @@
                                 <icon name="preferences-desktop" size="48"/>
                                 <box class="plug-text">
                                     <label class="plug-title">Desktop</label>
-                                    <label class="caption">Style, accents, dock &amp; wallpaper</label>
+                                    <label class="plug-sub">Style, accents &amp; dock</label>
                                 </box>
                             </button>
                             <button id="plug-notifications" class="plug-tile" on-click="on_open_notifications">
-                                <icon name="notification-symbolic" size="48"/>
+                                <icon name="preferences-system-notifications" size="48"/>
                                 <box class="plug-text">
                                     <label class="plug-title">Notifications</label>
-                                    <label class="caption">Do Not Disturb &amp; alert tests</label>
+                                    <label class="plug-sub">Do Not Disturb &amp; alerts</label>
                                 </box>
                             </button>
                             <button id="plug-applications" class="plug-tile" on-click="on_open_applications">
-                                <icon name="system-software-install" size="48"/>
+                                <icon name="preferences-desktop-applications" size="48"/>
                                 <box class="plug-text">
                                     <label class="plug-title">Applications</label>
-                                    <label class="caption">Defaults &amp; .app capabilities</label>
+                                    <label class="plug-sub">Defaults &amp; permissions</label>
                                 </box>
                             </button>
                         </grid>
@@ -52,21 +52,21 @@
                                 <icon name="preferences-desktop-display" size="48"/>
                                 <box class="plug-text">
                                     <label class="plug-title">Displays</label>
-                                    <label class="caption">Retina scale &amp; Night Light</label>
+                                    <label class="plug-sub">Retina scale &amp; Night Light</label>
                                 </box>
                             </button>
                             <button id="plug-keyboard" class="plug-tile" on-click="on_open_keyboard">
-                                <icon name="accessories-text-editor" size="48"/>
+                                <icon name="preferences-desktop-keyboard" size="48"/>
                                 <box class="plug-text">
                                     <label class="plug-title">Keyboard</label>
-                                    <label class="caption">Key repeat &amp; shortcuts</label>
+                                    <label class="plug-sub">Key repeat &amp; shortcuts</label>
                                 </box>
                             </button>
                             <button id="plug-mouse" class="plug-tile" on-click="on_open_mouse">
-                                <icon name="preferences-system" size="48"/>
+                                <icon name="preferences-desktop-peripherals" size="48"/>
                                 <box class="plug-text">
                                     <label class="plug-title">Mouse &amp; Touchpad</label>
-                                    <label class="caption">Buttons, speed &amp; scrolling</label>
+                                    <label class="plug-sub">Buttons &amp; scrolling</label>
                                 </box>
                             </button>
                         </grid>
@@ -79,21 +79,21 @@
                                 <icon name="preferences-system-network" size="48"/>
                                 <box class="plug-text">
                                     <label class="plug-title">Network</label>
-                                    <label class="caption">Wired VirtIO-Net &amp; TCP/IP</label>
+                                    <label class="plug-sub">VirtIO-Net &amp; TCP/IP</label>
                                 </box>
                             </button>
                             <button id="plug-datetime" class="plug-tile" on-click="on_open_datetime">
                                 <icon name="preferences-system-time" size="48"/>
                                 <box class="plug-text">
                                     <label class="plug-title">Date &amp; Time</label>
-                                    <label class="caption">12h / 24h clock &amp; top bar</label>
+                                    <label class="plug-sub">12h / 24h panel clock</label>
                                 </box>
                             </button>
                             <button id="plug-system" class="plug-tile" on-click="on_open_system">
                                 <icon name="computer" size="48"/>
                                 <box class="plug-text">
                                     <label class="plug-title">System</label>
-                                    <label class="caption">About Groudon OS &amp; storage</label>
+                                    <label class="plug-sub">About OS &amp; storage</label>
                                 </box>
                             </button>
                         </grid>
@@ -344,8 +344,11 @@
                     <box class="card">
                         <box class="row between">
                             <box class="tight grow-col">
-                                <label class="title-3">Key Repeat</label>
-                                <label id="kb-repeat-desc" class="caption">Repeat characters while a key is held down</label>
+                                <box class="row tight">
+                                    <label class="title-3">Key Repeat</label>
+                                    <label class="preview-pill">Local Preview</label>
+                                </box>
+                                <label id="kb-repeat-desc" class="caption">Repeat characters while a key is held down (session preview)</label>
                             </box>
                             <switch id="sw-key-repeat" checked="true" on-toggle="on_key_repeat_toggle"/>
                         </box>
@@ -363,8 +366,13 @@
                     </box>
 
                     <box class="card">
-                        <label class="title-3">Keyboard Shortcuts</label>
-                        <label class="caption">Global Rayquaza &amp; Porygon window manager bindings</label>
+                        <box class="row between">
+                            <box class="tight grow-col">
+                                <label class="title-3">Keyboard Shortcuts</label>
+                                <label class="caption">Global Rayquaza &amp; Porygon window manager bindings</label>
+                            </box>
+                            <label class="preview-pill">Read-Only</label>
+                        </box>
                         <grid columns="2" gap="8">
                             <box class="shortcut-row">
                                 <label class="shortcut-desc">Multitasking View</label>
@@ -410,9 +418,12 @@
                 <box class="content-area">
                     <box class="card">
                         <box class="row between">
-                            <box class="tight">
-                                <label class="title-3">Primary Button</label>
-                                <label id="mouse-primary-desc" class="caption">Left button selects and activates items</label>
+                            <box class="tight grow-col">
+                                <box class="row tight">
+                                    <label class="title-3">Primary Button</label>
+                                    <label class="preview-pill">Local Preview</label>
+                                </box>
+                                <label id="mouse-primary-desc" class="caption">Left button selects and activates items (session preview)</label>
                             </box>
                             <mode-buttons id="mouse-primary" items="Left|Right" selected="0" on-change="on_mouse_primary_change"/>
                         </box>
@@ -432,8 +443,11 @@
                     <box class="card">
                         <box class="row between">
                             <box class="tight grow-col">
-                                <label class="title-3">Natural Scrolling</label>
-                                <label id="natural-scroll-desc" class="caption">Content moves in the direction of finger or wheel motion</label>
+                                <box class="row tight">
+                                    <label class="title-3">Natural Scrolling</label>
+                                    <label class="preview-pill">Local Preview</label>
+                                </box>
+                                <label id="natural-scroll-desc" class="caption">Content moves in the direction of finger or wheel motion (session preview)</label>
                             </box>
                             <switch id="sw-natural-scroll" checked="true" on-toggle="on_natural_scroll_toggle"/>
                         </box>
@@ -496,10 +510,13 @@
                 <box class="content-area">
                     <box class="card">
                         <box class="row between">
-                            <box class="row spaced">
+                            <box class="row spaced grow-col">
                                 <icon name="network-wired-symbolic" size="24"/>
-                                <box class="tight">
-                                    <label class="title-3">Wired Ethernet (virtio-net0)</label>
+                                <box class="tight grow-col">
+                                    <box class="row tight">
+                                        <label class="title-3">Wired Ethernet (virtio-net0)</label>
+                                        <label class="preview-pill">Read-Only</label>
+                                    </box>
                                     <label class="caption">Userspace network.gex TCP/IP stack over NetQueue</label>
                                 </box>
                             </box>
@@ -626,7 +643,7 @@
                 <box class="content-area">
                     <box class="card">
                         <box class="row spaced">
-                            <vector src="icon.gvec" width="56" height="56"/>
+                            <icon name="distributor-logo" size="64"/>
                             <box class="tight grow-col">
                                 <label class="title-2">Groudon OS</label>
                                 <label id="sys-version" class="caption">Groudon OS 0.1.0 — Rayquaza Desktop</label>
