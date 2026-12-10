@@ -75,17 +75,31 @@
                                         <label class="plug-sub">Clicking, pointer &amp; gestures</label>
                                     </box>
                                 </button>
+                                <button id="plug-sound" class="plug-tile" tooltip="Configure output volume, mute, alert sounds, and audio devices" on-click="on_open_sound">
+                                    <icon name="preferences-desktop-sound" size="48"/>
+                                    <box class="plug-text">
+                                        <label class="plug-title">Sound</label>
+                                        <label class="plug-sub">Volume, alerts &amp; output</label>
+                                    </box>
+                                </button>
+                                <button id="plug-power" class="plug-tile" tooltip="Configure power mode, display sleep, and power button action" on-click="on_open_power">
+                                    <icon name="preferences-system-power" size="48"/>
+                                    <box class="plug-text">
+                                        <label class="plug-title">Power</label>
+                                        <label class="plug-sub">Power mode &amp; sleep</label>
+                                    </box>
+                                </button>
                             </grid>
                         </box>
 
                         <box id="cat-network" class="cat-section">
                             <label class="cat-heading">Network</label>
                             <grid columns="3" gap="12">
-                                <button id="plug-network" class="plug-tile" tooltip="Manage wired Ethernet, IP configuration, and NetQueue stack" on-click="on_open_network">
+                                <button id="plug-network" class="plug-tile" tooltip="Manage wired Ethernet and IP configuration" on-click="on_open_network">
                                     <icon name="preferences-system-network" size="48"/>
                                     <box class="plug-text">
                                         <label class="plug-title">Network</label>
-                                        <label class="plug-sub">Wired virtio-net0 &amp; TCP/IP</label>
+                                        <label class="plug-sub">Wired Ethernet &amp; connection</label>
                                     </box>
                                 </button>
                             </grid>
@@ -145,7 +159,7 @@
                                             </box>
                                             <box class="thumb-dock thumb-dock-light"/>
                                         </box>
-                                        <label class="style-card-title centered">Default (Light)</label>
+                                        <label class="style-card-title centered">Default</label>
                                     </box>
 
                                     <box id="card-dark" class="style-card clickable" on-click="on_style_dark">
@@ -169,7 +183,7 @@
                                 <box class="row between row-div">
                                     <box class="tight grow-col">
                                         <label class="title-4-strong">Dim Wallpaper With Dark Style</label>
-                                        <label id="dim-wp-desc" class="caption">Subtly darken wallpaper backdrop while Dark style is active (session preview)</label>
+                                        <label id="dim-wp-desc" class="caption">Subtly darken wallpaper backdrop while Dark style is active</label>
                                     </box>
                                     <switch id="sw-dim-wallpaper" checked="false" on-toggle="on_dim_wallpaper_toggle"/>
                                 </box>
@@ -212,11 +226,15 @@
                             </box>
 
                             <box class="card">
+                                <label class="title-3">Text &amp; Motion</label>
                                 <box class="row between">
-                                    <label class="title-3">Accessibility &amp; Motion</label>
-                                    <label class="preview-pill">Session Preview</label>
+                                    <box class="tight grow-col">
+                                        <label class="title-4-strong">Text Size</label>
+                                        <label id="text-size-desc" class="caption">Default interface text size (100%)</label>
+                                    </box>
+                                    <mode-buttons id="text-size-mode" items="Default|Large|Larger" selected="0" on-change="on_text_size_change"/>
                                 </box>
-                                <box class="row between">
+                                <box class="row between row-div">
                                     <box class="tight grow-col">
                                         <label class="title-4-strong">Reduce Motion</label>
                                         <label id="reduce-motion-desc" class="caption">Disable animations in the window manager and interface elements</label>
@@ -265,7 +283,7 @@
                                 <box class="row between row-div">
                                     <box class="tight grow-col">
                                         <label class="title-4-strong">Dock Icon Size</label>
-                                        <label class="caption">Pelipper icon scale in logical points (session preview)</label>
+                                        <label class="caption">Adjust the size of icons on the dock</label>
                                     </box>
                                     <label id="dock-size-val" class="accent-label">48 pt</label>
                                 </box>
@@ -273,10 +291,7 @@
                             </box>
 
                             <box class="card">
-                                <box class="row between">
-                                    <label class="title-3">Panel &amp; Dock Options</label>
-                                    <label class="preview-pill">Session Preview</label>
-                                </box>
+                                <label class="title-3">Panel &amp; Dock Options</label>
                                 <box class="row between">
                                     <box class="tight grow-col">
                                         <label class="title-4-strong">Show Workspace Switcher</label>
@@ -308,7 +323,7 @@
 
                             <box class="card">
                                 <label class="title-3">When the Pointer Enters a Display Corner</label>
-                                <label class="caption">Click any corner to cycle its action (packed into Porygon&apos;s 4-corner bitfield)</label>
+                                <label class="caption">Choose what happens when you move the pointer to a screen corner</label>
                                 <box class="hc-monitor">
                                     <grid columns="2" gap="10">
                                         <box id="hc-card-tl" class="hc-corner-card">
@@ -452,7 +467,7 @@
                                     <label>Disabled</label>
                                 </box>
                                 <box class="row between">
-                                    <label class="dim-label">⌘ key behavior</label>
+                                    <label class="dim-label">Super key behavior</label>
                                     <label>Applications Menu</label>
                                 </box>
                                 <box class="row between">
@@ -471,7 +486,7 @@
                                 <box class="row between">
                                     <box class="tight grow-col">
                                         <label class="title-3">Key Repeat</label>
-                                        <label id="kb-repeat-desc" class="caption">Repeat characters while a key is held down (session preview)</label>
+                                        <label id="kb-repeat-desc" class="caption">Repeat characters while a key is held down</label>
                                     </box>
                                     <switch id="sw-key-repeat" checked="true" on-toggle="on_key_repeat_toggle"/>
                                 </box>
@@ -488,10 +503,7 @@
                             </box>
 
                             <box class="card">
-                                <box class="row between">
-                                    <label class="title-3">Typing Accessibility</label>
-                                    <label class="preview-pill">Session Preview</label>
-                                </box>
+                                <label class="title-3">Typing Accessibility</label>
                                 <box class="row between">
                                     <label>Cursor Blinking</label>
                                     <switch id="sw-cursor-blink" checked="true" on-toggle="on_kb_a11y_toggle"/>
@@ -587,10 +599,7 @@
                     <stack id="mouse-stack" active="mstab-clicking">
                         <box id="mstab-clicking" class="tab-pane">
                             <box class="card">
-                                <box class="row between">
-                                    <label class="title-3">Clicking Behavior</label>
-                                    <label class="preview-pill">Session Preview</label>
-                                </box>
+                                <label class="title-3">Clicking Behavior</label>
                                 <box class="row between">
                                     <box class="tight grow-col">
                                         <label class="title-4-strong">Primary Button</label>
@@ -615,10 +624,7 @@
 
                         <box id="mstab-mouse" class="tab-pane">
                             <box class="card">
-                                <box class="row between">
-                                    <label class="title-3">Mouse Pointer</label>
-                                    <label class="preview-pill">Session Preview</label>
-                                </box>
+                                <label class="title-3">Mouse Pointer</label>
                                 <box class="row between">
                                     <label class="dim-label">Pointer Speed</label>
                                     <label id="pointer-speed-val" class="accent-label">5 / 10 (Default)</label>
@@ -643,10 +649,7 @@
 
                         <box id="mstab-touchpad" class="tab-pane">
                             <box class="card">
-                                <box class="row between">
-                                    <label class="title-3">Tapping &amp; Scrolling</label>
-                                    <label class="preview-pill">Session Preview</label>
-                                </box>
+                                <label class="title-3">Tapping &amp; Scrolling</label>
                                 <box class="row between">
                                     <label class="title-4-strong">Tap to Click</label>
                                     <switch id="sw-tap-click" checked="true" on-toggle="on_tap_click_toggle"/>
@@ -716,7 +719,7 @@
                         <box class="row between row-div">
                             <box class="tight grow-col">
                                 <label class="title-4-strong">Notification Preview</label>
-                                <label class="caption">Send a live SHELL_NOTIFY banner to Wingull&apos;s Notification Center</label>
+                                <label class="caption">Configure app notifications and Do Not Disturb, or send a test notification</label>
                             </box>
                             <button id="btn-test-notify" class="suggested" on-click="on_test_notify">Send Test Notification</button>
                         </box>
@@ -766,7 +769,7 @@
             </scroll-view>
 
             <!-- ============================================================ -->
-            <!-- Plug 6: Network (Wired virtio-net0 + network.gex Overview)   -->
+            <!-- Plug 6: Network (Wired Ethernet Overview)                    -->
             <!-- ============================================================ -->
             <scroll-view id="page-network" class="page-scroll">
                 <box class="page-clamp">
@@ -776,48 +779,47 @@
                             <box class="row tight">
                                 <label class="title-2">Wired Ethernet</label>
                                 <label class="status-pill-ok">Connected</label>
-                                <label class="preview-pill">Read-Only</label>
                             </box>
-                            <label class="caption">Interface virtio-net0 · Userspace network.gex TCP/IP stack over NetQueue</label>
+                            <label class="caption">Wired Ethernet · Automatic (DHCP)</label>
                         </box>
                     </box>
 
                     <box class="card">
                         <label class="title-3">Connection Details</label>
                         <box class="row between">
-                            <label class="dim-label">IPv4 Address</label>
-                            <label class="monospace">10.0.2.15</label>
+                            <label class="dim-label">IPv4 Configuration</label>
+                            <label>Automatic (DHCP)</label>
                         </box>
                         <box class="row between row-div">
-                            <label class="dim-label">Subnet Mask</label>
-                            <label class="monospace">255.255.255.0</label>
+                            <label class="dim-label">Link Status</label>
+                            <label>Active</label>
                         </box>
                         <box class="row between row-div">
-                            <label class="dim-label">Default Gateway</label>
-                            <label class="monospace">10.0.2.2</label>
+                            <label class="dim-label">Default Route</label>
+                            <label>Automatic (DHCP)</label>
                         </box>
                         <box class="row between row-div">
                             <label class="dim-label">DNS Resolver</label>
-                            <label class="monospace">10.0.2.3</label>
+                            <label>Automatic (DHCP)</label>
                         </box>
                         <box class="row between row-div">
                             <label class="dim-label">Traffic Activity</label>
-                            <label class="monospace">↑ Sent (NetQueue TX) · ↓ Received (NetQueue RX)</label>
+                            <label>Active</label>
                         </box>
                     </box>
 
                     <box class="card">
-                        <label class="title-3">Stack &amp; Capability Isolation</label>
+                        <label class="title-3">Security &amp; Isolation</label>
                         <box class="row between">
-                            <label class="dim-label">Service Runtime</label>
-                            <label>network.gex (Hydro + Kyogre over NetQueue)</label>
+                            <label class="dim-label">Network Service</label>
+                            <label>Isolated userspace TCP/IP stack</label>
                         </box>
                         <box class="row between row-div">
                             <label class="dim-label">Transport Security</label>
                             <label>TLS 1.3 (X25519 + ChaCha20-Poly1305)</label>
                         </box>
                         <box class="row between row-div">
-                            <label class="dim-label">Capability Scope</label>
+                            <label class="dim-label">App Permissions</label>
                             <label>Zero ambient sockets in graphical apps</label>
                         </box>
                     </box>
@@ -947,10 +949,7 @@
                     </box>
 
                     <box class="card">
-                        <box class="row between">
-                            <label class="title-3">Panel Date &amp; Calendar</label>
-                            <label class="preview-pill">Session Preview</label>
-                        </box>
+                        <label class="title-3">Panel Date &amp; Calendar</label>
                         <box class="row between">
                             <box class="tight grow-col">
                                 <label class="title-4-strong">Show Date in Panel</label>
@@ -1073,6 +1072,101 @@
                             </box>
                         </box>
                     </stack>
+                </box>
+            </scroll-view>
+
+            <!-- ============================================================ -->
+            <!-- Plug 10: Sound (Output Volume, Mute, Alerts & Output Device) -->
+            <!-- ============================================================ -->
+            <scroll-view id="pane-sound" class="page-scroll">
+                <box class="page-clamp">
+                    <box class="settings-page-hdr">
+                        <icon name="preferences-desktop-sound" size="48"/>
+                        <box class="tight grow-col">
+                            <label class="title-2">Sound</label>
+                            <label class="caption">Output volume, alert sounds, and audio devices</label>
+                        </box>
+                    </box>
+
+                    <box class="card">
+                        <box class="row between">
+                            <box class="row spaced grow-col">
+                                <icon id="sound-vol-icon" name="audio-volume-high-symbolic" size="24"/>
+                                <box class="tight grow-col">
+                                    <label class="title-3">Output Volume</label>
+                                    <label id="sound-vol-desc" class="caption">Adjust overall speaker and headphone loudness</label>
+                                </box>
+                            </box>
+                            <label id="sound-vol-val" class="accent-label">75%</label>
+                        </box>
+                        <slider id="sl-sound-vol" min="0" max="100" value="75" on-change="on_sound_vol_change"/>
+                        <box class="row between row-div">
+                            <box class="tight grow-col">
+                                <label class="title-4-strong">Mute Output</label>
+                                <label id="sound-mute-desc" class="caption">Silence all audio output</label>
+                            </box>
+                            <switch id="sw-sound-mute" checked="false" on-toggle="on_sound_mute_toggle"/>
+                        </box>
+                    </box>
+
+                    <box class="card">
+                        <label class="title-3">Alerts &amp; Output Device</label>
+                        <box class="row between">
+                            <box class="tight grow-col">
+                                <label class="title-4-strong">Alert Sound</label>
+                                <label id="sound-alert-desc" class="caption">Play a subtle sound for system alerts and notifications</label>
+                            </box>
+                            <switch id="sw-sound-alert" checked="true" on-toggle="on_sound_alert_toggle"/>
+                        </box>
+                        <box class="row between row-div">
+                            <label class="dim-label">Output Device</label>
+                            <box class="row tight">
+                                <icon name="audio-speakers-symbolic" size="16"/>
+                                <label id="sound-device-val">Built-in Audio</label>
+                            </box>
+                        </box>
+                    </box>
+                </box>
+            </scroll-view>
+
+            <!-- ============================================================ -->
+            <!-- Plug 11: Power (Power Mode, Display Sleep & Power Button)    -->
+            <!-- ============================================================ -->
+            <scroll-view id="pane-power" class="page-scroll">
+                <box class="page-clamp">
+                    <box class="settings-page-hdr">
+                        <icon name="preferences-system-power" size="48"/>
+                        <box class="tight grow-col">
+                            <label class="title-2">Power</label>
+                            <label class="caption">Power mode, display sleep, and power button behavior</label>
+                        </box>
+                    </box>
+
+                    <box class="card">
+                        <box class="tight grow-col">
+                            <label class="title-3">Power Mode</label>
+                            <label id="power-mode-desc" class="caption">Standard performance and power usage</label>
+                        </box>
+                        <mode-buttons id="power-mode" items="Power Saver|Balanced|Performance" selected="1" on-change="on_power_mode_change"/>
+                    </box>
+
+                    <box class="card">
+                        <label class="title-3">Sleep &amp; Power Button</label>
+                        <box class="row between">
+                            <box class="tight grow-col">
+                                <label class="title-4-strong">Turn Off Display When Inactive</label>
+                                <label id="power-display-desc" class="caption">Turn off the screen after 15 minutes of inactivity</label>
+                            </box>
+                            <mode-buttons id="power-display-sleep" items="5 min|15 min|30 min|Never" selected="1" on-change="on_power_display_sleep_change"/>
+                        </box>
+                        <box class="row between row-div">
+                            <box class="tight grow-col">
+                                <label class="title-4-strong">Power Button Action</label>
+                                <label id="power-btn-desc" class="caption">Ask what to do when the power button is pressed</label>
+                            </box>
+                            <mode-buttons id="power-button-action" items="Ask|Shut Down|Suspend" selected="0" on-change="on_power_button_action_change"/>
+                        </box>
+                    </box>
                 </box>
             </scroll-view>
         </stack>

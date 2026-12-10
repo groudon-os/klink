@@ -502,15 +502,18 @@ button.plug-tile:focus {
 }
 
 .wp-check-badge {
+    display: flex;
+    align: center;
+    justify: center;
     width: 20pt;
     height: 20pt;
     border-radius: 10pt;
     background: @accent;
     color: @accent-on-fill;
-    font-size: 11pt;
-    font-weight: bold;
-    text-align: center;
-    padding: 2pt 0pt 0pt 0pt;
+}
+
+.wp-check-icon {
+    color: @accent-on-fill;
 }
 
 /* Visual 4-Corner Hot Corners Monitor Diagram */

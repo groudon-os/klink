@@ -33,9 +33,17 @@ local wp_fill_label = "Zoom to fill display"
 local scanned_apps = {}
 local selected_app_name = "Settings.app"
 
--- Per-app notification preferences (session-local)
+-- Per-app notification preferences & Sound/Power state
 local notif_apps = {}
 local selected_notif_idx = 1
+local sound_power = {
+    volume = 75,
+    muted = false,
+    alert_sound = true,
+    power_mode = 1,
+    display_sleep = 1,
+    power_btn = 0
+}
 
 local accent_names = {
     "Blue", "Purple", "Pink", "Red",
@@ -66,12 +74,13 @@ local corner_state = { tl = 1, tr = 1, bl = 2, br = 1 }
 local search_index = {
     -- Plug 1: Desktop
     { title = "Desktop", crumb = "Personal → Desktop", keywords = "desktop appearance style wallpaper dock panel multitasking", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
-    { title = "Default (Light) Style", crumb = "Desktop → Appearance → Style", keywords = "light theme appearance bright day white style", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
+    { title = "Default Style", crumb = "Desktop → Appearance → Style", keywords = "default light theme appearance bright day white style", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
     { title = "Dark Style", crumb = "Desktop → Appearance → Style", keywords = "dark theme night mode black style appearance", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
     { title = "Dim Wallpaper With Dark Style", crumb = "Desktop → Appearance → Style", keywords = "dim wallpaper dark scrim", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
     { title = "Accent Color", crumb = "Desktop → Appearance → Accent Color", keywords = "accent color aqua blue purple pink red orange yellow green graphite palette tint", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
-    { title = "Reduce Motion", crumb = "Desktop → Appearance → Accessibility & Motion", keywords = "reduce motion animations accessibility", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
-    { title = "Always Show Scrollbars", crumb = "Desktop → Appearance → Accessibility & Motion", keywords = "scrollbars overlay accessibility", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
+    { title = "Text Size", crumb = "Desktop → Appearance → Text & Motion", keywords = "text size font scale default large larger accessibility readability", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
+    { title = "Reduce Motion", crumb = "Desktop → Appearance → Text & Motion", keywords = "reduce motion animations accessibility", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
+    { title = "Always Show Scrollbars", crumb = "Desktop → Appearance → Text & Motion", keywords = "scrollbars overlay accessibility", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
     { title = "Wallpaper", crumb = "Desktop → Wallpaper", keywords = "wallpaper background photo image picture solid color zoom centered spanned import", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-wallpaper", tabs_id = "desktop-tabs", tab_idx = 1 },
     { title = "Import Photo Wallpaper", crumb = "Desktop → Wallpaper → Import Photo", keywords = "import photo chooser wallpaper file", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-wallpaper", tabs_id = "desktop-tabs", tab_idx = 1 },
     { title = "Hide Dock (Intellihide)", crumb = "Desktop → Dock & Panel → Hide Dock", keywords = "dock pelipper intellihide autohide hide panel maximize", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-dock", tabs_id = "desktop-tabs", tab_idx = 2 },
@@ -100,13 +109,23 @@ local search_index = {
 
     -- Plug 5: Notifications
     { title = "Notifications", crumb = "Personal → Notifications", keywords = "notifications alerts banners bell bubbles sounds center", icon = "preferences-system-notifications", page = "page-notifications", page_title = "Notifications" },
-    { title = "Do Not Disturb", crumb = "Notifications → Do Not Disturb", keywords = "dnd do not disturb quiet silence mute banner purple wingull", icon = "preferences-system-notifications", page = "page-notifications", page_title = "Notifications" },
-    { title = "Send Test Notification", crumb = "Notifications → Notification Preview", keywords = "test notify preview shell_notify banner", icon = "preferences-system-notifications", page = "page-notifications", page_title = "Notifications" },
+    { title = "Do Not Disturb", crumb = "Notifications → Do Not Disturb", keywords = "dnd do not disturb quiet silence mute banner purple", icon = "preferences-system-notifications", page = "page-notifications", page_title = "Notifications" },
+    { title = "Send Test Notification", crumb = "Notifications → Notification Preview", keywords = "test notify preview banner alert", icon = "preferences-system-notifications", page = "page-notifications", page_title = "Notifications" },
     { title = "Application Alerts", crumb = "Notifications → Application Alerts", keywords = "bubbles sounds notification center per app alerts", icon = "preferences-system-notifications", page = "page-notifications", page_title = "Notifications" },
 
     -- Plug 6: Network
-    { title = "Network", crumb = "Network → Wired Ethernet", keywords = "network ethernet wired virtio-net0 internet connection", icon = "preferences-system-network", page = "page-network", page_title = "Network" },
-    { title = "IPv4 Address & DNS", crumb = "Network → Wired Ethernet → Connection Details", keywords = "ip ipv4 subnet mask gateway router dns netqueue tcp tls traffic", icon = "preferences-system-network", page = "page-network", page_title = "Network" },
+    { title = "Network", crumb = "Network → Wired Ethernet", keywords = "network ethernet wired internet connection dhcp", icon = "preferences-system-network", page = "page-network", page_title = "Network" },
+    { title = "IPv4 Configuration & DNS", crumb = "Network → Wired Ethernet → Connection Details", keywords = "ip ipv4 dhcp gateway router dns tcp tls traffic", icon = "preferences-system-network", page = "page-network", page_title = "Network" },
+
+    -- Plug 10: Sound
+    { title = "Sound", crumb = "Hardware → Sound", keywords = "sound audio volume speaker headphones mute alert output", icon = "preferences-desktop-sound", page = "pane-sound", page_title = "Sound" },
+    { title = "Output Volume & Mute", crumb = "Sound → Output Volume", keywords = "volume loudness mute silence speakers audio", icon = "preferences-desktop-sound", page = "pane-sound", page_title = "Sound" },
+    { title = "Alert Sound & Output Device", crumb = "Sound → Alerts & Output Device", keywords = "alert sound chime device built-in audio", icon = "preferences-desktop-sound", page = "pane-sound", page_title = "Sound" },
+
+    -- Plug 11: Power
+    { title = "Power", crumb = "Hardware → Power", keywords = "power battery energy sleep suspend shutdown performance saver balanced", icon = "preferences-system-power", page = "pane-power", page_title = "Power" },
+    { title = "Power Mode", crumb = "Power → Power Mode", keywords = "power mode saver balanced performance cpu energy", icon = "preferences-system-power", page = "pane-power", page_title = "Power" },
+    { title = "Turn Off Display & Power Button", crumb = "Power → Sleep & Power Button", keywords = "display sleep screen off inactive power button shut down suspend ask", icon = "preferences-system-power", page = "pane-power", page_title = "Power" },
 
     -- Plug 7: Applications
     { title = "Applications", crumb = "Personal → Applications", keywords = "applications apps bundles defaults permissions", icon = "preferences-desktop-applications", page = "page-applications", page_title = "Applications", stack_id = "apps-stack", tab_id = "appstab-defaults", tabs_id = "apps-tabs", tab_idx = 0 },
@@ -426,7 +445,10 @@ local function render_wallpaper_grid()
         if tile ~= nil then
             local prev = ui_add(tile, { tag = "box", class = "wp-preview " .. w.preview_cls })
             if prev ~= nil and is_active then
-                ui_add(prev, { tag = "label", class = "wp-check-badge", text = "✓" })
+                local badge = ui_add(prev, { tag = "box", class = "wp-check-badge" })
+                if badge ~= nil then
+                    ui_add(badge, { tag = "icon", icon = "object-select-symbolic", size = 12, class = "wp-check-icon" })
+                end
             end
             ui_add(tile, { tag = "label", class = "caption centered", text = w.label })
         end
@@ -898,6 +920,8 @@ end
 function on_open_displays() open_plug("page-displays", "Displays") end
 function on_open_keyboard() open_plug("page-keyboard", "Keyboard") end
 function on_open_mouse()    open_plug("page-mouse", "Mouse & Touchpad") end
+function on_open_sound()    open_plug("pane-sound", "Sound") end
+function on_open_power()    open_plug("pane-power", "Power") end
 function on_open_network()  open_plug("page-network", "Network") end
 function on_open_datetime() open_plug("page-datetime", "Date & Time") end
 
@@ -1089,6 +1113,19 @@ local function apply_dock_icon_size_ui(val)
     ui_set_text("dock-size-val", tostring(val) .. " pt")
 end
 
+local function apply_text_scale_ui(ts)
+    if ts == nil or ts < 0 or ts > 2 then ts = 0 end
+    text_scale = ts
+    ui_set_value("text-size-mode", ts)
+    if ts == 1 then
+        ui_set_text("text-size-desc", "Large interface text (115%)")
+    elseif ts == 2 then
+        ui_set_text("text-size-desc", "Larger interface text (130%)")
+    else
+        ui_set_text("text-size-desc", "Default interface text size (100%)")
+    end
+end
+
 local function apply_dnd_ui(val)
     local enabled = (val ~= nil and val ~= 0)
     if enabled then
@@ -1136,7 +1173,7 @@ local function sync_appearance_from_desktop()
             apply_dock_icon_size_ui(info.dock_icon_size)
         end
         if info.text_scale ~= nil and info.text_scale >= 0 and info.text_scale <= 2 then
-            text_scale = info.text_scale
+            apply_text_scale_ui(info.text_scale)
         end
     end
     is_syncing = false
@@ -1167,7 +1204,7 @@ function on_prefs_changed(nl, hc, dh, ob, c24, dnd, ds, ts)
         ui_set_text("dock-size-val", tostring(ds) .. " pt")
     end
     if ts ~= nil and ts >= 0 and ts <= 2 then
-        text_scale = ts
+        apply_text_scale_ui(ts)
     end
     is_syncing = false
 end
@@ -1230,10 +1267,10 @@ function on_dim_wallpaper_toggle(checked)
     if is_syncing then return end
     if checked then
         ui_add_class("thumb-dark", "thumb-dark-dimmed")
-        ui_set_text("dim-wp-desc", "Dark style preview dimmed (session preview)")
+        ui_set_text("dim-wp-desc", "Dark style wallpaper dimming enabled")
     else
         ui_remove_class("thumb-dark", "thumb-dark-dimmed")
-        ui_set_text("dim-wp-desc", "Subtly darken wallpaper backdrop while Dark style is active (session preview)")
+        ui_set_text("dim-wp-desc", "Subtly darken wallpaper backdrop while Dark style is active")
     end
 end
 
@@ -1254,9 +1291,18 @@ function on_accent_5() select_accent(5) end
 function on_accent_6() select_accent(6) end
 function on_accent_7() select_accent(7) end
 
+function on_text_size_change(idx)
+    if is_syncing then return end
+    if idx == nil or idx < 0 or idx > 2 then idx = 0 end
+    apply_text_scale_ui(idx)
+    ui_set_prefs(-1, -1, -1, -1, -1, -1, -1, idx)
+    local names = { "Default", "Large", "Larger" }
+    ui_show_toast("Text size: " .. (names[idx + 1] or "Default"))
+end
+
 function on_reduce_motion_toggle(checked)
     if checked then
-        ui_set_text("reduce-motion-desc", "Reduced motion active (session preview)")
+        ui_set_text("reduce-motion-desc", "Reduced motion active")
     else
         ui_set_text("reduce-motion-desc", "Disable animations in the window manager and interface elements")
     end
@@ -1264,7 +1310,7 @@ end
 
 function on_always_scrollbars_toggle(checked)
     if checked then
-        ui_set_text("scrollbars-desc", "Persistent scrollbars enabled (session preview)")
+        ui_set_text("scrollbars-desc", "Scrollbars are always visible")
     else
         ui_set_text("scrollbars-desc", "Scrollbars will take up space even when not in use")
     end
@@ -1406,9 +1452,9 @@ function on_key_repeat_toggle(checked)
     ui_set_disabled("sl-repeat-delay", not checked)
     ui_set_disabled("sl-repeat-speed", not checked)
     if checked then
-        ui_set_text("kb-repeat-desc", "Repeat characters while a key is held down (session preview)")
+        ui_set_text("kb-repeat-desc", "Repeat characters while a key is held down")
     else
-        ui_set_text("kb-repeat-desc", "Key repeat disabled (session preview)")
+        ui_set_text("kb-repeat-desc", "Key repeat disabled")
     end
 end
 
@@ -1562,6 +1608,105 @@ function on_show_weeks_toggle(checked)
 end
 
 -- ============================================================================
+-- Plug 10 & 11: Sound & Power Handlers
+-- ============================================================================
+
+local function apply_sound_ui()
+    ui_set_value("sl-sound-vol", sound_power.volume)
+    ui_set_checked("sw-sound-mute", sound_power.muted)
+    ui_set_disabled("sl-sound-vol", sound_power.muted)
+    ui_set_checked("sw-sound-alert", sound_power.alert_sound)
+    if sound_power.muted or sound_power.volume <= 0 then
+        ui_set_icon("sound-vol-icon", "audio-volume-muted-symbolic")
+        ui_set_text("sound-vol-val", "Muted")
+        ui_set_text("sound-mute-desc", "Audio output is muted")
+    else
+        ui_set_icon("sound-vol-icon", "audio-volume-high-symbolic")
+        ui_set_text("sound-vol-val", tostring(sound_power.volume) .. "%")
+        ui_set_text("sound-mute-desc", "Silence all audio output")
+    end
+    if sound_power.alert_sound then
+        ui_set_text("sound-alert-desc", "Play a subtle sound for system alerts and notifications")
+    else
+        ui_set_text("sound-alert-desc", "System alert sounds are silenced")
+    end
+end
+
+function on_sound_vol_change(val)
+    if is_syncing or val == nil then return end
+    if val < 0 then val = 0 end
+    if val > 100 then val = 100 end
+    sound_power.volume = val
+    if val > 0 and sound_power.muted then
+        sound_power.muted = false
+    end
+    apply_sound_ui()
+end
+
+function on_sound_mute_toggle(checked)
+    if is_syncing then return end
+    sound_power.muted = checked
+    apply_sound_ui()
+end
+
+function on_sound_alert_toggle(checked)
+    if is_syncing then return end
+    sound_power.alert_sound = checked
+    apply_sound_ui()
+end
+
+local function apply_power_ui()
+    ui_set_value("power-mode", sound_power.power_mode)
+    if sound_power.power_mode == 0 then
+        ui_set_text("power-mode-desc", "Reduced performance to extend battery life and lower heat")
+    elseif sound_power.power_mode == 2 then
+        ui_set_text("power-mode-desc", "Maximum responsiveness and throughput")
+    else
+        ui_set_text("power-mode-desc", "Standard performance and power usage")
+    end
+
+    ui_set_value("power-display-sleep", sound_power.display_sleep)
+    local sleep_descs = {
+        "Turn off the screen after 5 minutes of inactivity",
+        "Turn off the screen after 15 minutes of inactivity",
+        "Turn off the screen after 30 minutes of inactivity",
+        "Keep the display on while active"
+    }
+    ui_set_text("power-display-desc", sleep_descs[sound_power.display_sleep + 1] or sleep_descs[2])
+
+    ui_set_value("power-button-action", sound_power.power_btn)
+    local btn_descs = {
+        "Ask what to do when the power button is pressed",
+        "Shut down immediately when the power button is pressed",
+        "Suspend the system when the power button is pressed"
+    }
+    ui_set_text("power-btn-desc", btn_descs[sound_power.power_btn + 1] or btn_descs[1])
+end
+
+function on_power_mode_change(idx)
+    if is_syncing or idx == nil then return end
+    if idx < 0 or idx > 2 then idx = 1 end
+    sound_power.power_mode = idx
+    apply_power_ui()
+    local names = { "Power Saver", "Balanced", "Performance" }
+    ui_show_toast("Power mode: " .. (names[idx + 1] or "Balanced"))
+end
+
+function on_power_display_sleep_change(idx)
+    if is_syncing or idx == nil then return end
+    if idx < 0 or idx > 3 then idx = 1 end
+    sound_power.display_sleep = idx
+    apply_power_ui()
+end
+
+function on_power_button_action_change(idx)
+    if is_syncing or idx == nil then return end
+    if idx < 0 or idx > 2 then idx = 0 end
+    sound_power.power_btn = idx
+    apply_power_ui()
+end
+
+-- ============================================================================
 -- Plug 9: System Action Handlers & Forgiving Restore Defaults Dialog
 -- ============================================================================
 
@@ -1598,9 +1743,17 @@ function on_confirm_restore_defaults()
     apply_hot_corners_ui(0)
     apply_dock_intellihide_ui(1)
     apply_dock_icon_size_ui(48)
-    text_scale = 0
+    apply_text_scale_ui(0)
     apply_clock_24h_ui(1)
     apply_dnd_ui(0)
+    sound_power.volume = 75
+    sound_power.muted = false
+    sound_power.alert_sound = true
+    sound_power.power_mode = 1
+    sound_power.display_sleep = 1
+    sound_power.power_btn = 0
+    apply_sound_ui()
+    apply_power_ui()
     is_syncing = false
 
     ui_set_appearance(0, 0, 65536)
