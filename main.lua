@@ -17,6 +17,8 @@ local night_light_enabled = false
 local night_light_warmth = 50
 local hot_corners_enabled = false
 local dock_intellihide = 1
+local dock_icon_size = 48
+local text_scale = 0
 local clock_24h = 1
 local dnd_enabled = 0
 
@@ -1078,6 +1080,15 @@ local function apply_clock_24h_ui(val)
     end
 end
 
+local function apply_dock_icon_size_ui(val)
+    if val == nil then return end
+    if val < 36 then val = 36 end
+    if val > 64 then val = 64 end
+    dock_icon_size = val
+    ui_set_value("sl-dock-size", val)
+    ui_set_text("dock-size-val", tostring(val) .. " pt")
+end
+
 local function apply_dnd_ui(val)
     local enabled = (val ~= nil and val ~= 0)
     if enabled then
@@ -1121,6 +1132,12 @@ local function sync_appearance_from_desktop()
         if info.dnd_enabled ~= nil then
             apply_dnd_ui(info.dnd_enabled)
         end
+        if info.dock_icon_size ~= nil and info.dock_icon_size >= 36 and info.dock_icon_size <= 64 then
+            apply_dock_icon_size_ui(info.dock_icon_size)
+        end
+        if info.text_scale ~= nil and info.text_scale >= 0 and info.text_scale <= 2 then
+            text_scale = info.text_scale
+        end
     end
     is_syncing = false
 end
@@ -1141,8 +1158,18 @@ function on_appearance_changed(theme, accent, scale_q16)
     is_syncing = false
 end
 
-function on_prefs_changed()
+function on_prefs_changed(nl, hc, dh, ob, c24, dnd, ds, ts)
     sync_appearance_from_desktop()
+    is_syncing = true
+    if ds ~= nil and ds >= 36 and ds <= 64 then
+        dock_icon_size = ds
+        ui_set_value("sl-dock-size", ds)
+        ui_set_text("dock-size-val", tostring(ds) .. " pt")
+    end
+    if ts ~= nil and ts >= 0 and ts <= 2 then
+        text_scale = ts
+    end
+    is_syncing = false
 end
 
 -- ============================================================================
@@ -1258,7 +1285,14 @@ function on_dock_hide_toggle(checked)
 end
 
 function on_dock_size_change(val)
+    if val == nil then return end
+    if val < 36 then val = 36 end
+    if val > 64 then val = 64 end
     ui_set_text("dock-size-val", tostring(val) .. " pt")
+    if not is_syncing then
+        dock_icon_size = val
+        ui_set_prefs(-1, -1, -1, -1, -1, -1, val, -1)
+    end
 end
 
 function on_dock_ws_toggle(checked)
@@ -1563,12 +1597,14 @@ function on_confirm_restore_defaults()
     corner_state = { tl = 1, tr = 1, bl = 2, br = 1 }
     apply_hot_corners_ui(0)
     apply_dock_intellihide_ui(1)
+    apply_dock_icon_size_ui(48)
+    text_scale = 0
     apply_clock_24h_ui(1)
     apply_dnd_ui(0)
     is_syncing = false
 
     ui_set_appearance(0, 0, 65536)
-    ui_set_prefs(0, 0, 1, -1, 1, 0)
+    ui_set_prefs(0, 0, 1, -1, 1, 0, 48, 0)
     ui_show_toast("Default desktop settings restored")
 end
 
