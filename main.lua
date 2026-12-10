@@ -29,6 +29,11 @@ local wp_active_label = "Default Day"
 local wp_photo_fill_label = "Zoom to fill display"
 local wp_fill_label = "Zoom to fill display"
 
+-- System Font picker state
+local font_items = {}
+local font_active_path = ""
+local font_custom_path = ""
+
 -- Installed apps & capability inspector state
 local scanned_apps = {}
 local selected_app_name = "Settings.app"
@@ -78,7 +83,8 @@ local search_index = {
     { title = "Dark Style", crumb = "Desktop → Appearance → Style", keywords = "dark theme night mode black style appearance", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
     { title = "Dim Wallpaper With Dark Style", crumb = "Desktop → Appearance → Style", keywords = "dim wallpaper dark scrim", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
     { title = "Accent Color", crumb = "Desktop → Appearance → Accent Color", keywords = "accent color aqua blue purple pink red orange yellow green graphite palette tint", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
-    { title = "Text Size", crumb = "Desktop → Appearance → Text & Motion", keywords = "text size font scale default large larger accessibility readability", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
+    { title = "Text Size", crumb = "Desktop → Appearance → Text & Motion", keywords = "text size scale default large larger accessibility readability", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
+    { title = "System Font", crumb = "Desktop → Appearance → System Font", keywords = "system font typeface typography family inter ttf otf woff gfnt custom font file", icon = "preferences-desktop-font", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
     { title = "Reduce Motion", crumb = "Desktop → Appearance → Text & Motion", keywords = "reduce motion animations accessibility", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
     { title = "Always Show Scrollbars", crumb = "Desktop → Appearance → Text & Motion", keywords = "scrollbars overlay accessibility", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-appearance", tabs_id = "desktop-tabs", tab_idx = 0 },
     { title = "Wallpaper", crumb = "Desktop → Wallpaper", keywords = "wallpaper background photo image picture solid color zoom centered spanned import", icon = "preferences-desktop", page = "page-desktop", page_title = "Desktop", stack_id = "desktop-stack", tab_id = "dtab-wallpaper", tabs_id = "desktop-tabs", tab_idx = 1 },
@@ -260,6 +266,7 @@ end
 local refresh_apps_list
 local refresh_sys_info
 local refresh_wallpapers
+local refresh_fonts
 local refresh_notif_apps
 local apply_search_filter
 
@@ -291,6 +298,7 @@ local function open_search_match(entry)
         refresh_sys_info()
     elseif entry.page == "page-desktop" then
         refresh_wallpapers()
+        refresh_fonts()
     elseif entry.page == "page-notifications" then
         refresh_notif_apps()
     end
@@ -579,6 +587,195 @@ function on_wp_fill_change(idx)
         wp_fill_label = wp_photo_fill_label
     end
     update_wp_status()
+end
+
+-- ============================================================================
+-- Plug 1: Desktop — System Font Picker (/System/Fonts, /Settings/Fonts, /Home/Fonts)
+-- ============================================================================
+
+local function font_format_badge(name)
+    if name == nil then return nil end
+    local n = string.len(name)
+    if n >= 5 then
+        local ext5 = string.lower(string.sub(name, n - 4, n))
+        if ext5 == ".gfnt" then return "GFNT" end
+        if ext5 == ".woff" then return "WOFF" end
+    end
+    if n >= 4 then
+        local ext4 = string.lower(string.sub(name, n - 3, n))
+        if ext4 == ".ttf" then return "TTF" end
+        if ext4 == ".otf" then return "OTF" end
+    end
+    return nil
+end
+
+local function refresh_active_font_info()
+    if ui_font_info == nil then return nil end
+    local info = ui_font_info()
+    if info ~= nil and info.family ~= nil and info.family ~= "" then
+        local faces = info.faces or 1
+        local face_word = " faces"
+        if faces == 1 then face_word = " face" end
+        local meta = "Active: " .. tostring(info.family)
+        if info.style ~= nil and info.style ~= "" then
+            meta = meta .. " " .. tostring(info.style)
+        end
+        meta = meta .. " · " .. tostring(faces) .. face_word
+        if info.upem ~= nil and info.upem > 0 then
+            meta = meta .. " · " .. tostring(info.upem) .. " upem"
+        end
+        ui_set_text("font-active-info", meta)
+        return info
+    end
+    ui_set_text("font-active-info", "Active: Inter · Default system font")
+    return nil
+end
+
+local function render_fonts_list()
+    ui_clear("font-list")
+    for i = 1, #font_items do
+        local item = font_items[i]
+        local is_active = (font_active_path ~= "" and item.path == font_active_path)
+        local row_cls = "font-row"
+        if is_active then row_cls = "font-row font-row-active" end
+
+        local row = ui_add("font-list", {
+            tag = "box",
+            id = "fnt-" .. tostring(i),
+            class = row_cls,
+            on_click = "on_font_item_click"
+        })
+        if row ~= nil then
+            local left = ui_add(row, { tag = "box", class = "app-row-left" })
+            if left ~= nil then
+                ui_add(left, { tag = "icon", icon = "font-x-generic", size = 24 })
+                local info = ui_add(left, { tag = "box", class = "tight grow-col" })
+                if info ~= nil then
+                    ui_add(info, { tag = "label", class = "title-4-strong", text = item.name })
+                    ui_add(info, { tag = "label", class = "caption", text = item.path })
+                end
+            end
+            local badge_text = item.badge
+            local badge_cls = "preview-pill"
+            if is_active then
+                badge_text = "Active"
+                badge_cls = "perm-badge-elevated"
+            end
+            ui_add(row, { tag = "label", class = badge_cls, text = badge_text })
+        end
+    end
+end
+
+refresh_fonts = function()
+    refresh_active_font_info()
+    font_items = {}
+    local seen = {}
+    local scan_dirs = { "/System/Fonts", "/Settings/Fonts", "/Home/Fonts" }
+    for d = 1, #scan_dirs do
+        local dir_path = scan_dirs[d]
+        local entries = ui_list_dir(dir_path)
+        if entries ~= nil then
+            for i = 1, #entries do
+                local ent = entries[i]
+                if ent ~= nil and (not ent.is_dir) and ent.name ~= nil and #font_items < 16 then
+                    local nm = tostring(ent.name)
+                    if string.sub(nm, 1, 1) ~= "." then
+                        local badge = font_format_badge(nm)
+                        if badge ~= nil then
+                            local full_path = dir_path .. "/" .. nm
+                            if not seen[full_path] then
+                                seen[full_path] = true
+                                table.insert(font_items, {
+                                    name = nm,
+                                    path = full_path,
+                                    badge = badge
+                                })
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    if #font_items > 0 then
+        local fword = " font files"
+        if #font_items == 1 then fword = " font file" end
+        ui_set_text("font-source-note", "Discovered " .. tostring(#font_items) .. fword .. " across /System/Fonts, /Settings/Fonts & /Home/Fonts — click to apply live")
+    else
+        ui_set_text("font-source-note", "No custom fonts found in /System/Fonts, /Settings/Fonts, or /Home/Fonts — drop .ttf/.otf/.woff/.gfnt files or enter a path below")
+    end
+    render_fonts_list()
+end
+
+local function apply_font_path(path, label)
+    if ui_set_font == nil then
+        ui_show_toast("Font hot-swap unavailable")
+        return
+    end
+    local ok = ui_set_font(path)
+    if ok then
+        font_active_path = path
+        render_fonts_list()
+        if path == "" then
+            ui_show_toast("Applying default system font (Inter)…")
+        else
+            ui_show_toast("Applying system font: " .. label .. "…")
+        end
+    else
+        ui_show_toast("Could not apply system font: " .. label)
+    end
+end
+
+function on_font_item_click(node_id)
+    if node_id == nil then return end
+    local idx = tonumber(string.sub(node_id, 5))
+    if idx == nil or font_items[idx] == nil then return end
+    local item = font_items[idx]
+    apply_font_path(item.path, item.name)
+end
+
+function on_font_reset_default()
+    apply_font_path("", "Default (Inter)")
+end
+
+function on_font_refresh()
+    refresh_fonts()
+    ui_show_toast("Rescanned /System/Fonts, /Settings/Fonts & /Home/Fonts")
+end
+
+function on_font_path_input(text)
+    font_custom_path = text or ""
+end
+
+local function apply_custom_font_path()
+    local p = trim_str(font_custom_path)
+    if p == "" then
+        ui_show_toast("Enter a path to a .ttf, .otf, .woff, or .gfnt font file")
+        return
+    end
+    apply_font_path(p, base_name(p))
+end
+
+function on_font_path_submit(text)
+    if text ~= nil then
+        font_custom_path = text
+    end
+    apply_custom_font_path()
+end
+
+function on_font_apply_click()
+    apply_custom_font_path()
+end
+
+function on_font_changed()
+    local info = refresh_active_font_info()
+    render_fonts_list()
+    if info ~= nil and info.family ~= nil and info.family ~= "" then
+        ui_show_toast("System font updated: " .. tostring(info.family))
+    else
+        ui_show_toast("System font updated")
+    end
 end
 
 -- ============================================================================
@@ -904,6 +1101,7 @@ end
 
 function on_open_desktop()
     refresh_wallpapers()
+    refresh_fonts()
     open_plug("page-desktop", "Desktop")
 end
 
@@ -1758,6 +1956,11 @@ function on_confirm_restore_defaults()
 
     ui_set_appearance(0, 0, 65536)
     ui_set_prefs(0, 0, 1, -1, 1, 0, 48, 0)
+    if ui_set_font ~= nil then
+        ui_set_font("")
+        font_active_path = ""
+        render_fonts_list()
+    end
     ui_show_toast("Default desktop settings restored")
 end
 
@@ -1790,4 +1993,5 @@ end
 -- ============================================================================
 
 sync_appearance_from_desktop()
+refresh_active_font_info()
 refresh_sys_info()

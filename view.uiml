@@ -249,6 +249,25 @@
                                     <switch id="sw-always-scrollbars" checked="false" on-toggle="on_always_scrollbars_toggle"/>
                                 </box>
                             </box>
+
+                            <box class="card">
+                                <box class="row between">
+                                    <box class="tight grow-col">
+                                        <label class="title-3">System Font</label>
+                                        <label id="font-active-info" class="caption">Active: Inter · 5 faces</label>
+                                    </box>
+                                    <box class="row font-header-actions">
+                                        <button id="btn-font-default" on-click="on_font_reset_default">Default (Inter)</button>
+                                        <button id="btn-font-refresh" class="flat" icon="view-refresh-symbolic" tooltip="Rescan /System/Fonts, /Settings/Fonts &amp; /Home/Fonts" on-click="on_font_refresh"/>
+                                    </box>
+                                </box>
+                                <label id="font-source-note" class="caption">Scanning /System/Fonts, /Settings/Fonts, and /Home/Fonts</label>
+                                <box id="font-list" class="font-list"/>
+                                <box class="row between row-div font-custom-row">
+                                    <text-field id="font-custom-path" class="grow-col" placeholder="/Home/Fonts/Custom.ttf or /System/Fonts/…" on-input="on_font_path_input" on-submit="on_font_path_submit"/>
+                                    <button id="btn-font-apply" class="suggested" on-click="on_font_apply_click">Apply Font File</button>
+                                </box>
+                            </box>
                         </box>
 
                         <!-- Desktop Tab 1: Wallpaper -->

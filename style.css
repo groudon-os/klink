@@ -451,6 +451,45 @@ button.plug-tile:focus {
 .swatch-green { background: #68B723; }
 .swatch-graphite { background: #485A6C; }
 
+/* System Font Picker */
+
+.font-header-actions {
+    gap: 6pt;
+    shrink: 0;
+}
+
+.font-list {
+    display: flex;
+    direction: column;
+    gap: 6pt;
+}
+
+.font-row {
+    display: flex;
+    direction: row;
+    align: center;
+    justify: between;
+    padding: 8pt 10pt;
+    gap: 10pt;
+    background: @sidebar-bg;
+    border: 1pt @border-subtle;
+    border-radius: 5pt;
+    cursor: pointer;
+}
+
+.font-row:hover {
+    background: @hover-tint;
+}
+
+.font-row-active {
+    background: @accent-bg;
+    border: 1pt @accent-border;
+}
+
+.font-custom-row {
+    gap: 8pt;
+}
+
 /* Wallpaper Gallery Tiles */
 
 .wp-tile {
